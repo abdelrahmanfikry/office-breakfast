@@ -153,7 +153,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
          signOut, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, collectionGroup, doc, addDoc, setDoc, updateDoc, deleteDoc,
-         onSnapshot, query, orderBy, where, serverTimestamp, writeBatch, getDocs, increment, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+         onSnapshot, query, orderBy, where, serverTimestamp, writeBatch, getDocs, getDoc, increment, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 /* ===================== الإعدادات — غيّرها ===================== */
 const firebaseConfig = {
@@ -296,10 +296,11 @@ function contribution(orders, transfers){
 
 /* ---------- الاستماع للبيانات (Realtime) ---------- */
 function startListeners(){
-  const L = (name, ref, fn) => S.unsubs.push(onSnapshot(ref, snap => { if (S.loaded[name]) try { notifyFrom(name, snap); } catch (e) { console.warn(e); } fn(snap); S.loaded[name]=true; render(); }, e => { if (e?.code === 'permission-denied' && (amPending() || !S.loaded.meDoc)) { S.loaded[name] = true; render(); return; } toast(errMsg(e)); }));
+  const L = (name, ref, fn) => S.unsubs.push(onSnapshot(ref, snap => { if (S.loaded[name]) try { notifyFrom(name, snap); } catch (e) { console.warn(e); } fn(snap); S.loaded[name]=true; render(); }, e => { if (e?.code === 'permission-denied' && (amPending() || S.meDoc?.banned || !S.loaded.meDoc)) { S.loaded[name] = true; render(); return; } toast(errMsg(e)); }));
   // حسابي: بيتعمل هنا (حتى لو لسه مستني موافقة الأدمن)
   L('meDoc', doc(db,'users',me()), d => { const was = S.meDoc; S.meDoc = d.exists() ? d.data() : null;
-    if (!d.exists()) setDoc(doc(db,'users',me()), { name: S.me.displayName || S.me.email.split('@')[0], email:S.me.email, payInfo:'', createdAt:serverTimestamp() }).catch(()=>{});
+    if (!d.exists() && !S._created){ S._created = true; const nm = S.me.displayName || S.me.email.split('@')[0];
+      setDoc(doc(db,'users',me()), { name: nm, email:S.me.email, payInfo:'', createdAt:serverTimestamp() }).then(() => notifyAdminsNew(nm)).catch(()=>{}); }
     if (was && was.approved !== true && S.meDoc?.approved === true) location.reload(); });
   L('users', collection(db,'users'), snap => {
     S.allUsers = {}; snap.forEach(d => S.allUsers[d.id] = { id:d.id, ...d.data() }); applyUsers();
@@ -349,6 +350,18 @@ function startListeners(){
   L('catalog', doc(db,'config','catalog'), d => { S.catalog = d.exists() ? (d.data().items || []) : DEFAULT_CATALOG.map(name => ({ name, price:0 })); });
 }
 // موافقة الأدمن: لو شغالة، اللي لسه ماتوافقش عليه مابيظهرش في أي قايمة
+// حساب جديد اتعمل: إشعار لكل الأدمنز (حتى لو صاحبه لسه مستني موافقة ومش شايف الداتا)
+async function notifyAdminsNew(name){ try {
+  if (!PUSH_URL.startsWith('https://') || !PUSH_HOST) return;
+  const cf = await getDoc(doc(db,'config','app')); const admins = cf.exists() ? (cf.data().admins || []) : [], appr = cf.exists() && cf.data().approval === true;
+  const subs = [];
+  for (const a of admins){ if (a === me()) continue; const u = await getDoc(doc(db,'users',a)).catch(() => null);
+    for (const v of Object.values(u?.data?.()?.push || {})) if (v?.endpoint && v.keys) subs.push({ endpoint:v.endpoint, keys:v.keys }); }
+  if (!subs.length) return;
+  const tok = await auth.currentUser.getIdToken().catch(() => '');
+  await fetch(PUSH_URL, { method:'POST', headers:{ 'Content-Type':'application/json', ...(tok ? { Authorization:'Bearer ' + tok } : {}) },
+    body: JSON.stringify({ subs, title: appr ? '👤 حساب جديد مستني موافقتك' : '👤 حساب جديد اتعمل', body: `${name} (${S.me.email})`, hash: '#members' }) });
+} catch (e) { console.warn(e); } }
 function applyUsers(){ const all = S.allUsers || {}; S.users = {}; S.pending = [];
   for (const [id, u] of Object.entries(all)) (!S.approval || u.approved === true || S.admins?.includes(id) ? (S.users[id] = u) : S.pending.push(u)); }
 function amPending(){ return !!(S.approval && S.meDoc && S.meDoc.approved !== true && !isAdmin()); }
@@ -379,13 +392,14 @@ function render(){ if (raf) return; raf = requestAnimationFrame(()=>{ raf=0; doR
 function doRender(){
   const app = $('#app');
   if (!S.me){ app.innerHTML = vAuth(); return; }
+  if (S.loaded.meDoc && S.meDoc?.banned && !isAdmin()){ app.innerHTML = `<div class="card" style="max-width:420px;margin:40px auto;text-align:center"><div style="font-size:42px">🚫</div><h2 style="margin:8px 0">الحساب ده محظور</h2><p class="mut">كلّم الأدمن لو ده غلط.</p><button class="btn" data-act="logout">خروج</button></div>`; return; }
   if (S.loaded.config && S.loaded.meDoc && amPending()){ app.innerHTML = vPending(); return; }
   if (!['users','orders','items','transfers','rests','config','carry','catalog'].every(k=>S.loaded[k])){ app.innerHTML = '<div class="loading">جاري تحميل البيانات…</div>'; return; }
   const ae = document.activeElement, aid = ae?.id, s1 = ae?.selectionStart, s2 = ae?.selectionEnd;
   const [route, arg] = (location.hash.slice(1) || 'home').split('/');
   if (!S._wkChecked) setTimeout(autoWeekly, 3000);
   watchNotes(route === 'order' ? arg : null);
-  const V = { home:vHome, order:()=>vOrder(arg), history:vHistory, money:vMoney, transfers:vTransfers, menus:vMenus, profile:vProfile, report:vReport, lunch:vLunch };
+  const V = { members:vMembers, home:vHome, order:()=>vOrder(arg), history:vHistory, money:vMoney, transfers:vTransfers, menus:vMenus, profile:vProfile, report:vReport, lunch:vLunch };
   document.documentElement.classList.toggle('ramadan', !!S.ramadan);
   app.innerHTML = shell(route, (V[route] || vHome)());
   if (aid){ const el = document.getElementById(aid); if (el){ el.focus(); try{ el.setSelectionRange(s1,s2); }catch{} } }
@@ -583,6 +597,25 @@ async function sendWeekly(manual){
 function autoWeekly(){ if (S._wkChecked || !isAdmin() || !S.weeklyOn || !PUSH_HOST) return; S._wkChecked = true;
   const a = weekAnchor(), now = new Date(); if (now.getDay() === 4 && now.getHours() < 12) return;
   if (S.weekSent === ymd(a)) return; sendWeekly(false).catch(e => console.warn(e)); }
+// صفحة الأعضاء (للأدمن): الرصيد · آخر نشاط · الإشعارات · حظر · تعديل الاسم
+function lastSeen(uid){ let t = 0; const ts = x => x?.toMillis ? x.toMillis() : (+x || 0);
+  for (const it of Object.values(S.items || {}).flat()) if (it.uid === uid) t = Math.max(t, ts(it.createdAt));
+  for (const tr of S.transfers) if (tr.fromUid === uid || tr.toUid === uid) t = Math.max(t, ts(tr.createdAt));
+  return t; }
+function vMembers(){
+  if (!isAdmin()) return `<div class="card">🔒 الصفحة دي للأدمن بس</div>`;
+  const { net } = ledger(), all = Object.values(S.allUsers || S.users);
+  const rows = all.map(u => ({ u, bal: r2(net[u.id] || 0), seen: lastSeen(u.id), push: Object.values(u.push || {}).some(v => v?.endpoint), adm: S.admins?.includes(u.id) }))
+    .sort((a, b) => (+!!b.u.banned - +!!a.u.banned) || b.seen - a.seen);
+  return `<div class="between"><h2>👥 الأعضاء (${all.length})</h2><a href="#profile" class="btn sm">رجوع</a></div>
+  ${vPendingList()}
+  <p class="mut" style="font-size:13px;margin-top:0">الرصيد: موجب = ليه عند الناس · سالب = عليه. 🔔 = مفعّل الإشعارات.</p>
+  ${rows.map(({ u, bal, seen, push, adm }) => `<div class="card" style="margin-bottom:8px;${u.banned ? 'opacity:.6' : ''}">
+    <div class="between"><div><b>${esc(u.name || '—')}</b> ${adm ? '<span class="pill">⭐ أدمن</span>' : ''}${u.banned ? ' <span class="pill cancelled">🚫 محظور</span>' : ''}${S.approval && u.approved !== true && !adm ? ' <span class="pill warn">⏳ مستني</span>' : ''} ${push ? '🔔' : '<span class="mut">🔕</span>'}
+      <div class="mut" style="font-size:12px">${esc(u.email || '')} · آخر نشاط: ${seen ? new Date(seen).toLocaleDateString('ar-EG', { day:'numeric', month:'short' }) : 'مفيش'}</div></div>
+      <b style="color:${bal > 0 ? 'var(--ok)' : bal < 0 ? 'var(--bad)' : 'inherit'}">${money(bal)}</b></div>
+    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="userRename" data-id="${u.id}">✏️ الاسم</button>${adm ? '' : `<button class="btn sm ${u.banned ? 'pri' : 'dan'}" data-act="userBan" data-id="${u.id}">${u.banned ? '✓ فك الحظر' : '🚫 احظر'}</button>`}</div></div>`).join('')}`;
+}
 function vHome(){
   const t = myTotals();
   const open = S.orders.filter(o => o.status==='open');
@@ -596,7 +629,7 @@ function vHome(){
   </div>
   ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
   ${vJar()}
-  ${isAdmin() && (S.pending||[]).length ? `<a href="#profile" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
+  ${isAdmin() && (S.pending||[]).length ? `<a href="#members" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
   ${pend.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px"><span class="pill warn">${pend.length}</span> تحويل محتاج تأكيدك إنه وصلك</a>`:''}
   ${caught.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px;border-color:var(--bad)"><span class="pill cancelled">${esc(thiefLine(caught[0].id))}</span> ${esc(uname(caught[0].toUid))} بيقول التحويل بتاعك (${money(caught[0].amount)}) موصلش</a>`:''}
   <div class="row" style="margin-top:12px">
@@ -818,6 +851,7 @@ function vAdmin(){
     <h3>تنظيف البيانات القديمة (علشان الليمت المجاني)</h3>
     <p class="mut" style="margin-top:0;font-size:13px">بيمسح الطلبيات المقفولة/الملغية والتحويلات المتأكدة الأقدم من المدة اللي تختارها — <b>والحساب مبيضيعش</b>: رصيد كل اتنين بيترحّل قبل المسح. الطلبيات المفتوحة والتحويلات اللي مستنية تأكيد مبتتمسحش.</p>
     <div class="row">${[7,30,90].map(n => { const d = dayOfTs({toMillis:()=>Date.now()-n*864e5}); return `<button class="btn" data-act="cleanup" data-id="${n}">أقدم من ${n} يوم (${old(d).length})</button>`; }).join('')}</div>
+    <a href="#members" class="btn pri" style="display:block;text-align:center;margin-top:12px">👥 الأعضاء — الأرصدة · الحظر · الأسماء</a>
     <h3 style="margin-top:16px">🔐 موافقة على الحسابات الجديدة</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو شغالة: أي حد يعمل حساب جديد مش هيشوف حاجة لحد ما أدمن يوافق عليه. الموجودين دلوقتي بيتوافق عليهم تلقائي.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.approval ? 'pri' : ''}" data-act="approvalSet" data-x="${S.approval ? '0' : '1'}">${S.approval ? '✓ الموافقة شغالة' : '✕ الموافقة مقفولة'}</button></div>
@@ -1196,6 +1230,14 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  userRename: id => { const u = (S.allUsers || S.users)[id]; if (!u) return;
+    modal('✏️ تعديل الاسم', `<label>الاسم<input name="name" required maxlength="40" value="${esc(u.name || '')}"></label>`,
+      f => { const name = f.get('name').trim(); if (!name) throw new Error('اكتب اسم');
+        if (Object.values(S.allUsers || S.users).some(x => x.id !== id && (x.name || '').trim() === name)) throw new Error('فيه حد تاني بنفس الاسم');
+        return updateDoc(doc(db,'users',id), { name }).then(() => toast('اتغيّر ✅')); }, 'حفظ'); },
+  userBan: id => { const u = (S.allUsers || S.users)[id]; if (!u || S.admins?.includes(id)) return;
+    if (!u.banned && !confirm(`تحظر ${u.name}؟ مش هيقدر يشوف أو يعمل أي حاجة لحد ما تفك الحظر. فلوسه ورصيده بيفضلوا زي ما هما.`)) return;
+    return updateDoc(doc(db,'users',id), { banned: !u.banned }).then(() => toast(u.banned ? 'اتفك الحظر ✓' : 'اتحظر 🚫')).catch(e => toast(errMsg(e))); },
   checkUpd: async () => { toast('بيشيّك…');
     try { const t = await fetch('sw.js?x=' + Date.now(), { cache:'no-store' }).then(r => r.text()); const v = (t.match(/const VER = '([^']+)'/) || [])[1];
       if (v && S.swVer && v !== S.swVer){ await swReg?.update(); toast(`فيه نسخة جديدة (${v}) — بيحدّث…`); setTimeout(() => location.reload(), 1500); }
