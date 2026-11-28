@@ -38,6 +38,7 @@ service cloud.firestore {
       // بيانات الأدمنز (الاسم والإشعارات) مقروءة لأي حد مسجّل: علشان الحساب الجديد يبعتلهم «حساب جديد»
       allow read: if authd() && (request.auth.uid == uid || signedIn() || uid in get(/databases/$(database)/documents/config/app).data.get('admins', []));
       allow create: if authd() && request.auth.uid == uid && !('approved' in request.resource.data) && !('rejected' in request.resource.data) && !('banned' in request.resource.data);
+      allow delete: if isAdmin() && uid != request.auth.uid;
       allow update: if (authd() && request.auth.uid == uid
                         && request.resource.data.get('approved', null) == resource.data.get('approved', null)
                         && request.resource.data.get('rejected', null) == resource.data.get('rejected', null)
@@ -71,7 +72,7 @@ service cloud.firestore {
       allow update: if signedIn() && request.resource.data.createdBy == resource.data.createdBy && validFee(request.resource.data)
                     && (resource.data.createdBy == request.auth.uid || resource.data.payerUid == request.auth.uid
                         // عجلة الحظ: أي حد يلفها ويسجّل مين هينزل (الحقول دي بس)
-                        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['runnerUid', 'runnerLine', 'runnerAt', 'runnerSpins']));
+                        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['runnerUid', 'runnerLine', 'runnerAt', 'runnerSpins', 'autoRemind']));
       allow delete: if isAdmin();
 
       // الأصناف: كل واحد طلبه بس، وطول ما الطلبية مفتوحة
@@ -147,6 +148,10 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid;
       allow update: if (isMe(resource.data.get('createdBy', '')) && request.resource.data.createdBy == resource.data.createdBy) || isAdmin();
+      // التقييم: أي حد يحط نجومه هو بس (1-5)
+      allow update: if signedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rates'])
+                    && request.resource.data.rates.diff(resource.data.get('rates', {})).affectedKeys().hasOnly([request.auth.uid])
+                    && request.resource.data.rates[request.auth.uid] is int && request.resource.data.rates[request.auth.uid] >= 1 && request.resource.data.rates[request.auth.uid] <= 5;
       allow delete: if isMe(resource.data.get('createdBy', '')) || isAdmin();
     }
   }
