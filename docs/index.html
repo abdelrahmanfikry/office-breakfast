@@ -340,6 +340,9 @@ function startListeners(){
     S.cOpen = cf.cOpen !== false; S.cNamed = cf.cNamed || []; S.cBan = cf.cBan || [];
     watchAuthors();
     S.pardonFee = cf.pardonFee ?? 10; S.pardonMax = cf.pardonMax ?? 1; S.treasurer = cf.treasurer || null; S.resetAt = cf.resetAt || 0;
+    S.pardonOn = cf.pardonOn !== false; S.pardonPer = cf.pardonPer || 'month';
+    S.jarOn = cf.jarOn !== false; S.jarRound = +cf.jarRound || 1; S.jarDef = cf.jarDef !== false; S.jarUse = cf.jarUse || 'both';
+    S.remindMin = cf.remindMin ?? 15;
     S.girlsJoke = d.exists() ? d.data().girlsJoke !== false : true;
     S.girlLines = d.exists() ? (d.data().girlLines || []) : [];
   });
@@ -362,6 +365,8 @@ async function notifyAdminsNew(name){ try {
   await fetch(PUSH_URL, { method:'POST', headers:{ 'Content-Type':'application/json', ...(tok ? { Authorization:'Bearer ' + tok } : {}) },
     body: JSON.stringify({ subs, title: appr ? '👤 حساب جديد مستني موافقتك' : '👤 حساب جديد اتعمل', body: `${name} (${S.me.email})`, hash: '#members' }) });
 } catch (e) { console.warn(e); } }
+// وضع الغياب: «مش موجود النهارده» — مايدخلش العجلة ولا توصله تذكيرات/طلبيات
+const isAway = uid => (S.allUsers || S.users)[uid]?.away === todayStr();
 function applyUsers(){ const all = S.allUsers || {}; S.users = {}; S.pending = [];
   for (const [id, u] of Object.entries(all)) (!S.approval || u.approved === true || S.admins?.includes(id) ? (S.users[id] = u) : S.pending.push(u)); }
 function amPending(){ return !!(S.approval && S.meDoc && S.meDoc.approved !== true && !isAdmin()); }
@@ -541,11 +546,12 @@ function jarOrderBox(o, c){
       ${pay.length ? `<div style="font-size:13px;font-weight:400">بيدفع الزيادة: ${pay.map(x => `${esc(uname(x.uid))} (${money(r2(x.total - (+p.covered?.[x.uid] || 0)))})`).join('، ')}</div>` : ''}
       ${isAdmin() ? `<a href="#" data-act="jarUndo" data-id="${o.id}" class="bad" style="font-size:12px">رجّع فلوس الحصالة</a>` : ''}</div>`; }
   const j = jarNow();
-  return isAdmin() && o.status === 'closed' && o.payerUid && j.total > 0 ? `<div class="row" style="margin-top:8px"><button class="btn" data-act="jarPayOrder" data-id="${o.id}">🐷 الحصالة تدفع الطلبية دي (${money(Math.min(j.total, c.total))})</button></div>` : '';
+  return isAdmin() && S.jarUse !== 'spin' && o.status === 'closed' && o.payerUid && j.total > 0 ? `<div class="row" style="margin-top:8px"><button class="btn" data-act="jarPayOrder" data-id="${o.id}">🐷 الحصالة تدفع الطلبية دي (${money(Math.min(j.total, c.total))})</button></div>` : '';
 }
 function vJar(){
   const j = jarNow(), last = (S.jarPay || []).slice(-1)[0];
   if (!j.n && !last) return '';
+  if (!S.jarOn && !(j.total > 0)) return '';
   return `<div class="card jar"><div class="between"><div><b>🐷 حصالة الفكة</b><div class="mut" style="font-size:12px">${j.n ? `${j.n} مساهمة لحد دلوقتي` : 'فاضية — قرّب لفوق وانت بتحوّل'}${last ? ` · آخر كسبان: ${esc(uname(last.winner))} (${money(last.total)})` : ''}</div></div>
     <b style="font-size:20px">${money(j.total)}</b></div>
     ${j.n || last ? `<a href="#" data-act="jarInfo" class="mut" style="font-size:12px">${S.jarOpen ? 'اخفي التفاصيل' : 'الفلوس جت منين وفين؟'}</a>` : ''}
@@ -556,7 +562,7 @@ function vJar(){
       <div class="mut" style="font-size:12px">الفكة بتفضل مع اللي استلم التحويل لحد اللفة — ساعتها بتتحسب عليه للكسبان.</div>` : ''}
       ${(S.jarPay || []).length ? `<div style="margin-top:6px"><b>لفّات قبل كده:</b>${(S.jarPay || []).slice().reverse().map(p => `<div class="mut">${new Date(p.at).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}: ${p.oid ? `دفعت طلبية «${esc(S.orders.find(o => o.id === p.oid)?.title || 'طلبية')}»` : `كسبها ${esc(uname(p.winner))}`} — ${money(p.total)}</div>`).join('')}</div>` : ''}
     </div>` : ''}
-    ${isAdmin() && j.total > 0 ? '<div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="jarSpin">🎰 لِف على الحصالة</button></div>' : ''}</div>`;
+    ${isAdmin() && j.total > 0 && S.jarUse !== 'order' ? '<div class="row" style="margin-top:8px"><button class="btn sm pri" data-act="jarSpin">🎰 لِف على الحصالة</button></div>' : ''}</div>`;
 }
 const C_EMO = ['😂','👍','💯','🙄','😡'];
 function cReacts(c){ const re = c.re || {}, mine = re[me()];
@@ -594,6 +600,19 @@ async function sendWeekly(manual){
   for (const [u, x] of Object.entries(w.per)){ const fav = Object.entries(x.qty).sort((a,b) => b[1] - a[1])[0]?.[0] || '—';
     pushSend(title, `صرفت ${money(x.spent)} على ${x.n} طلبية الأسبوع ده — أكتر حاجة: ${fav}. ${body.split(' · ').slice(-1)[0]}`, '#home', [u], 'summary'); sent++; }
   if (manual) toast(`اتبعت لـ ${sent} 📅`); }
+// تذكير تلقائي قبل آخر معاد بكام دقيقة (اللي عمل الطلبية / اللي بيدفع / الأدمن — أول واحد فاتح)
+function autoRemind(){ const mins = +S.remindMin || 0; if (!mins || !PUSH_HOST) return; const now = Date.now(), today = todayStr();
+  for (const o of S.orders){ if (o.status !== 'open' || !o.deadline || o.autoRemind || (o.day && o.day !== today)) continue;
+    if (!(o.createdBy === me() || o.payerUid === me() || isAdmin())) continue;
+    const [h, m] = o.deadline.split(':').map(Number); if (isNaN(h)) continue; const dl = new Date(); dl.setHours(h, m || 0, 0, 0);
+    if (now < dl - mins * 60e3 || now > +dl) continue;
+    updateDoc(doc(db,'orders',o.id), { autoRemind: true }).then(() => {
+      const inOrder = new Set(orderCalc(o).parts.map(p => p.uid)), skip = new Set(Object.values(S.users).filter(u => u.skips?.[o.id]).map(u => u.id));
+      const pool = o.lunch ? [...new Set([...(S.lunchMembers||[]), ...(S.admins||[])])] : Object.keys(S.users);
+      const to = pool.filter(u => !inOrder.has(u) && !skip.has(u) && !isAway(u) && !S.users[u]?.banned);
+      if (to.length) pushSend('لسه ماطلبتش! ⏰', `«${o.title}» هتتقفل ${o.deadline} — فاضل ${mins} دقيقة`, '#order/' + o.id, [...to, ...(to.includes(me()) ? [] : [])], 'remind');
+    }).catch(() => {}); } }
+setInterval(() => { try { if (S.loaded?.orders) autoRemind(); } catch (e) { console.warn(e); } }, 60e3);
 function autoWeekly(){ if (S._wkChecked || !isAdmin() || !S.weeklyOn || !PUSH_HOST) return; S._wkChecked = true;
   const a = weekAnchor(), now = new Date(); if (now.getDay() === 4 && now.getHours() < 12) return;
   if (S.weekSent === ymd(a)) return; sendWeekly(false).catch(e => console.warn(e)); }
@@ -614,7 +633,7 @@ function vMembers(){
     <div class="between"><div><b>${esc(u.name || '—')}</b> ${adm ? '<span class="pill">⭐ أدمن</span>' : ''}${u.banned ? ' <span class="pill cancelled">🚫 محظور</span>' : ''}${S.approval && u.approved !== true && !adm ? ' <span class="pill warn">⏳ مستني</span>' : ''} ${push ? '🔔' : '<span class="mut">🔕</span>'}
       <div class="mut" style="font-size:12px">${esc(u.email || '')} · آخر نشاط: ${seen ? new Date(seen).toLocaleDateString('ar-EG', { day:'numeric', month:'short' }) : 'مفيش'}</div></div>
       <b style="color:${bal > 0 ? 'var(--ok)' : bal < 0 ? 'var(--bad)' : 'inherit'}">${money(bal)}</b></div>
-    <div class="row" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="userRename" data-id="${u.id}">✏️ الاسم</button>${adm ? '' : `<button class="btn sm ${u.banned ? 'pri' : 'dan'}" data-act="userBan" data-id="${u.id}">${u.banned ? '✓ فك الحظر' : '🚫 احظر'}</button>`}</div></div>`).join('')}`;
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-act="userRename" data-id="${u.id}">✏️ الاسم</button>${u.id === me() ? '' : `<button class="btn sm" data-act="adminToggle" data-id="${u.id}">${adm ? '✕ شيل الأدمن' : '⭐ خليه أدمن'}</button>`}${adm ? '' : `<button class="btn sm ${u.banned ? 'pri' : 'dan'}" data-act="userBan" data-id="${u.id}">${u.banned ? '✓ فك الحظر' : '🚫 احظر'}</button>${Math.abs(bal) < 0.01 ? `<button class="btn sm dan" data-act="userDelete" data-id="${u.id}">🗑️ امسح</button>` : ''}`}${u.away === todayStr() ? ' <span class="pill">🏖️ مش موجود</span>' : ''}</div></div>`).join('')}`;
 }
 function vHome(){
   const t = myTotals();
@@ -628,6 +647,7 @@ function vHome(){
     <a href="#money" class="stat bad"><small>عليك للناس</small><b>${money(t.owe)}</b></a>
   </div>
   ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm ${isAway(me()) ? 'pri' : ''}" data-act="awayToggle">${isAway(me()) ? '🏖️ انت مش موجود النهارده — اضغط لو رجعت' : '🏖️ مش موجود النهارده'}</button></div>
   ${vJar()}
   ${isAdmin() && (S.pending||[]).length ? `<a href="#members" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
   ${pend.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px"><span class="pill warn">${pend.length}</span> تحويل محتاج تأكيدك إنه وصلك</a>`:''}
@@ -697,6 +717,7 @@ function vOrder(id){
       <span class="mut">الأصناف ${money(c.subtotal)}${c.fee?` + توصيل/خدمة ${money(c.fee)}`:''}</span><b style="font-size:18px">${money(c.total)}</b></div>
     ${bigBillBox(o, c.total)}
     ${jarOrderBox(o, c)}
+    ${rateBox(o)}
     ${mine ? `<div class="mut" style="margin-top:4px">طلبك: <b class="${o.payerUid===me()?'':'bad'}">${money(mine.total)}</b></div>`:''}
     ${manage ? `<div class="row" style="margin-top:12px">
       ${open ? `<button class="btn" data-act="remindOrder" data-id="${o.id}">🔔 فكّر اللي ماطلبش</button>` : ''}
@@ -807,6 +828,12 @@ const thiefLine = id => THIEF[[...String(id)].reduce((a,c)=>a + c.charCodeAt(0),
 function dayOfTs(x){ const d = new Date(tsOf(x)); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 
 /* ---------- المنيوهات ---------- */
+const rateOf = r => { const v = Object.values(r?.rates || {}).filter(x => x >= 1 && x <= 5); return v.length ? { avg: r2(v.reduce((a, b) => a + b, 0) / v.length), n: v.length } : null; };
+const starsTxt = r => { const x = rateOf(r); return x ? `⭐ ${x.avg.toFixed(1)} (${x.n})` : ''; };
+function rateBox(o){ const r = S.rests.find(x => x.id === o.restaurantId); if (!r || o.status !== 'closed' || !(S.items[o.id] || []).some(i => i.uid === me())) return '';
+  const mine = r.rates?.[me()] || 0;
+  return `<div class="card" style="margin-top:8px;text-align:center"><div style="font-size:13px">${mine ? 'تقييمك' : 'قيّم'} <b>${esc(r.name)}</b> ${starsTxt(r) ? `<span class="mut">· ${starsTxt(r)}</span>` : ''}</div>
+    <div style="font-size:26px;letter-spacing:4px">${[1,2,3,4,5].map(n => `<a href="#" data-act="rateRest" data-id="${r.id}" data-x="${n}" style="text-decoration:none;${n <= mine ? '' : 'filter:grayscale(1);opacity:.4'}">⭐</a>`).join('')}</div></div>`; }
 function vMenus(){
   return `<h2>المنيوهات</h2>
   <div class="card"><div class="between"><h3>الأصناف الثابتة</h3>${isAdmin() ? '<button class="btn sm pri" data-act="editCatalog">الأسعار</button>' : '<span class="mut" style="font-size:12px">🔒 الأدمن بس</span>'}</div>
@@ -814,7 +841,7 @@ function vMenus(){
     <p class="mut" style="font-size:12px;margin:8px 0 0">بتظهر في كل طلبية للاختيار بضغطة. لو المطعم ليه سعر تاني للصنف، اكتبه في منيو المطعم وهو اللي هيتحسب.</p></div>
   <p class="mut">ضيف المطاعم وأسعارها مرة واحدة، وبعدها الطلب بيبقى بضغطة.</p>
   ${S.rests.length ? `<div class="grid">${S.rests.map(r => `<div class="card">
-    <div class="between"><h3>${esc(r.name)}</h3>${canRest(r) ? `<button class="btn sm" data-act="editRest" data-id="${r.id}">تعديل</button>` : `<span class="mut" style="font-size:12px">🔒 ${esc(uname(r.createdBy) || 'الأدمن')}</span>`}</div>
+    <div class="between"><h3>${esc(r.name)} <span class="mut" style="font-size:13px;font-weight:400">${starsTxt(r)}</span></h3>${canRest(r) ? `<button class="btn sm" data-act="editRest" data-id="${r.id}">تعديل</button>` : `<span class="mut" style="font-size:12px">🔒 ${esc(uname(r.createdBy) || 'الأدمن')}</span>`}</div>
     ${r.phone?`<div class="mut" style="font-size:13px"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>`:''}
     ${(r.items||[]).map(m=>`<div class="it"><span class="n">${esc(m.name)}</span><span class="p mut">${money(m.price)}</span></div>`).join('') || '<div class="mut">مفيش أصناف</div>'}
   </div>`).join('')}</div>` : '<div class="card empty">مفيش منيوهات لسه</div>'}
@@ -871,8 +898,14 @@ function vAdmin(){
     <p class="mut" style="margin-top:0;font-size:13px">ثيم ليلي بفوانيس للكل، ورسالة «رمضان كريم»، واسم الطلبية الافتراضي «فطار رمضان».</p>
     <div class="row"><button class="btn sm ${S.ramadan ? 'pri' : ''}" data-act="ramadan" data-x="${S.ramadan ? '0' : '1'}">${S.ramadan ? '✓ رمضان شغال' : '✕ رمضان مقفول'}</button></div>
     <h3 style="margin-top:16px">🃏 كارت العفو</h3>
-    <p class="mut" style="margin-top:0;font-size:13px">أي حد يقدر يطلع نفسه من العجلة ${S.pardonMax ?? 1} مرة في الشهر، ويتحسب عليه <b>${money(+S.pardonFee || 0)}</b> لأمين صندوق الفطار: <b>${S.treasurer ? esc(uname(S.treasurer)) : 'اللي بيدفع الطلبية'}</b></p>
+    <p class="mut" style="margin-top:0;font-size:13px">${S.pardonOn ? '' : '<b class="bad">مقفول دلوقتي.</b> '}أي حد يقدر يطلع نفسه من العجلة ${S.pardonMax ?? 1} مرة في ${PER_NAME[S.pardonPer] || 'الشهر'}، ويتحسب عليه <b>${money(+S.pardonFee || 0)}</b> لأمين صندوق الفطار: <b>${S.treasurer ? esc(uname(S.treasurer)) : 'اللي بيدفع الطلبية'}</b></p>
     <div class="row"><button class="btn sm" data-act="pardonSet">الإعدادات</button></div>
+    <h3 style="margin-top:16px">🐷 حصالة الفكة</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">${S.jarOn ? `شغالة · بتقرّب لأقرب <b>${S.jarRound > 1 ? S.jarRound + ' ج' : 'جنيه'}</b> · الاختيار ${S.jarDef ? 'متعلّم افتراضي' : 'مش متعلّم افتراضي'} · بتتصرف: <b>${{ both:'لفّة أو دفع طلبية', spin:'لفّة بس', order:'دفع طلبية بس' }[S.jarUse]}</b>` : '<b class="bad">مقفولة</b> — مفيش تقريب ولا فكة'}</p>
+    <div class="row"><button class="btn sm" data-act="jarSet">الإعدادات</button></div>
+    <h3 style="margin-top:16px">⏰ التذكير التلقائي</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">${+S.remindMin ? `قبل آخر معاد الطلبية بـ <b>${S.remindMin} دقيقة</b> يوصل إشعار للي لسه ماطلبش (مش للي قال «مش النهارده» أو مش موجود).` : 'مقفول.'}</p>
+    <div class="row">${[0, 10, 15, 30].map(m => `<button class="btn sm ${(+S.remindMin || 0) === m ? 'pri' : ''}" data-act="remindSet" data-x="${m}">${m ? m + ' د' : 'مقفول'}</button>`).join('')}</div>
     <h3 style="margin-top:16px">💸 الفاتورة الكبيرة</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو الطلبية عدّت <b>${money(S.bigBill || 300)}</b> تطلع رسالة هزار وكونفيتي، ولو عدّت الضعف تطلع رسالة طوارئ 🚨</p>
     <div class="row"><button class="btn sm" data-act="bigBillSet">غيّر المبلغ</button></div>
@@ -927,7 +960,9 @@ function bigBillBox(o, total){
   return `<div class="runner" style="margin-top:8px;text-align:center;font-weight:700">${line}</div>`;
 }
 const pardoned = (u, oid) => (S.users[u]?.pardons || []).some(p => p.oid === oid);
-const pardonsThisMonth = u => { const m = todayStr().slice(0, 7); return (S.users[u]?.pardons || []).filter(p => dayOfTs({ toMillis:() => p.at }).slice(0, 7) === m).length; };
+const perKey = ts => { const d = new Date(ts); if (S.pardonPer === 'day') return dayOfTs({ toMillis:() => ts }); if (S.pardonPer === 'week'){ const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return 'w' + ymd(x); } return dayOfTs({ toMillis:() => ts }).slice(0, 7); };
+const PER_NAME = { day:'النهارده', week:'الأسبوع', month:'الشهر' };
+const pardonsThisMonth = u => { const k = perKey(Date.now()); return (S.users[u]?.pardons || []).filter(p => perKey(p.at) === k).length; };
 const isGirl = u => S.girlsJoke && (S.girls || []).includes(u);
 const girlLine = () => pick([...GIRL_LINES, ...(S.girlLines || [])]);
 const W = { oid:null, all:[], ex:new Set(), rot:0, spinning:false, obj:0 };
@@ -943,12 +978,12 @@ function wPeople(){
     + `<div class="mut" style="font-size:12px;margin-top:6px;width:100%">الدور: نزل ${W.done?.size||0} من ${W.all.length} — اللي لسه منزلش بس هو اللي في القرعة</div>`;
 }
 function pardonBox(o){
-  if (o.runnerUid || !W.all.includes(me())) return '';
+  if (!S.pardonOn || o.runnerUid || !W.all.includes(me())) return '';
   if (pardoned(me(), o.id)) return '<div class="mut" style="text-align:center;font-size:13px;margin-top:8px">🃏 استخدمت كارت العفو في الطلبية دي — انت برّه القرعة</div>';
   const left = (S.pardonMax ?? 1) - pardonsThisMonth(me()), fee = +S.pardonFee || 0;
-  if (left <= 0) return '<div class="mut" style="text-align:center;font-size:13px;margin-top:8px">🃏 كارت العفو بتاع الشهر ده خلص… استحمل</div>';
+  if (left <= 0) return `<div class="mut" style="text-align:center;font-size:13px;margin-top:8px">🃏 كارت العفو بتاع ${PER_NAME[S.pardonPer] || 'الشهر'} ده خلص… استحمل</div>`;
   return `<div class="row" style="justify-content:center;margin-top:8px"><button type="button" class="btn" data-act="usePardon" data-id="${o.id}">🃏 كارت العفو${fee ? ` (${money(fee)} لأمين الصندوق)` : ''}</button></div>
-    <div class="mut" style="text-align:center;font-size:12px">فاضلك ${left} في الشهر ده · هتتفضح في الطلبية</div>`;
+    <div class="mut" style="text-align:center;font-size:12px">فاضلك ${left} ${S.pardonPer === 'day' ? 'النهارده' : `في ${PER_NAME[S.pardonPer] || 'الشهر'} ده`} · هتتفضح في الطلبية</div>`;
 }
 function wDraw(){
   const cv = $('#wheel'); if (!cv) return;
@@ -1081,7 +1116,7 @@ const A = {
   wheel: oid => {
     const o = S.orders.find(x => x.id === oid); if (!o) return;
     const ids = [...new Set((S.items[oid] || []).map(i => i.uid))];
-    W.oid = oid; W.all = ids.length ? ids : Object.keys(S.users); W.obj = 0; W.spinning = false;
+    W.oid = oid; W.all = (ids.length ? ids : Object.keys(S.users)).filter(u => !isAway(u) || ids.includes(u)); W.obj = 0; W.spinning = false;
     // الدور: كل واحد ينزل مرة، بترتيب عشوائي — اللي نزل الدور ده بيطلع من القرعة لحد ما الكل ينزل
     const cnt = {}; for (const x of S.orders) if (x.id !== oid && x.runnerUid && x.status !== 'cancelled') cnt[x.runnerUid] = (cnt[x.runnerUid]||0) + 1;
     const min = Math.min(...W.all.map(u => cnt[u] || 0));
@@ -1230,6 +1265,23 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  awayToggle: () => setDoc(doc(db,'users',me()), { away: isAway(me()) ? deleteField() : todayStr() }, { merge:true }).then(() => toast(isAway(me()) ? 'أهلًا بيك تاني 👋' : 'تمام — مش هتدخل العجلة ومش هيجيلك تذكير النهارده 🏖️')).catch(e => toast(errMsg(e))),
+  rateRest: (rid, n) => updateDoc(doc(db,'restaurants',rid), { ['rates.' + me()]: +n }).then(() => toast('شكرًا على التقييم ⭐')).catch(e => toast(errMsg(e))),
+  remindSet: (_, m) => setDoc(doc(db,'config','app'), { remindMin: +m }, { merge:true }).then(() => toast(+m ? `التذكير قبل ${m} دقيقة ⏰` : 'التذكير اتقفل')),
+  jarSet: () => modal('🐷 إعدادات الحصالة', `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="on" value="1" style="width:auto" ${S.jarOn ? 'checked' : ''}> الحصالة شغالة</label>
+      <label>التقريب لأقرب<select name="round">${[1, 5, 10].map(v => `<option value="${v}" ${S.jarRound === v ? 'selected' : ''}>${v === 1 ? 'جنيه' : v + ' جنيه'}</option>`).join('')}</select></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="def" value="1" style="width:auto" ${S.jarDef ? 'checked' : ''}> اختيار «حط الفكة في الحصالة» متعلّم افتراضي</label>
+      <label>الحصالة بتتصرف إزاي<select name="use">${Object.entries({ both:'لفّة أو دفع طلبية (الاتنين)', spin:'لفّة على الحصالة بس', order:'تدفع طلبية بس' }).map(([k, v]) => `<option value="${k}" ${S.jarUse === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <p class="mut" style="font-size:12px;margin:0">الفلوس اللي في الحصالة دلوقتي مش بتتأثر بأي تغيير هنا.</p>`,
+    f => setDoc(doc(db,'config','app'), { jarOn: f.get('on') === '1', jarRound: +f.get('round') || 1, jarDef: f.get('def') === '1', jarUse: f.get('use') || 'both' }, { merge:true }).then(() => toast('اتحفظ ✅')), 'حفظ'),
+  adminToggle: id => { const u = (S.allUsers || S.users)[id]; if (!u || id === me()) return; const isA = S.admins?.includes(id);
+    if (!confirm(isA ? `تشيل ${u.name} من الأدمنز؟` : `تخلّي ${u.name} أدمن؟ هيقدر يعمل كل اللي انت بتعمله.`)) return;
+    return setDoc(doc(db,'config','app'), { admins: isA ? S.admins.filter(x => x !== id) : [...(S.admins || []), id] }, { merge:true }).then(() => toast(isA ? 'اتشال من الأدمنز' : 'بقى أدمن ⭐')).catch(e => toast(errMsg(e))); },
+  userDelete: id => { const u = (S.allUsers || S.users)[id]; if (!u || S.admins?.includes(id) || id === me()) return;
+    const { pair } = ledger(); if (Object.values(pair[id] || {}).some(v => Math.abs(v) >= 0.01)) return toast('مينفعش — لسه ليه أو عليه فلوس. صفّي حسابه الأول');
+    if ((u.pardons || []).some(p => p.at > (S.resetAt || 0) && +p.fee > 0)) return toast('مينفعش — عليه غرامة كارت عفو لسه محسوبة');
+    if (!confirm(`تمسح حساب ${u.name} نهائي؟ هيختفي من كل القوايم. لو رجع سجّل تاني هيبقى حساب جديد.`)) return;
+    return deleteDoc(doc(db,'users',id)).then(() => toast('اتمسح 🗑️')).catch(e => toast(errMsg(e))); },
   userRename: id => { const u = (S.allUsers || S.users)[id]; if (!u) return;
     modal('✏️ تعديل الاسم', `<label>الاسم<input name="name" required maxlength="40" value="${esc(u.name || '')}"></label>`,
       f => { const name = f.get('name').trim(); if (!name) throw new Error('اكتب اسم');
@@ -1258,10 +1310,12 @@ const A = {
     return updateDoc(doc(db,'complaints',id), { rev: c.rev ? deleteField() : a }).then(() => toast(c.rev ? 'اتخفى تاني 🙈' : 'اتكشف 🕵️')).catch(e => toast(errMsg(e))); },
   cReact: (id, e) => { const c = (S.complaints || []).find(x => x.id === id); if (!c) return;
     return updateDoc(doc(db,'complaints',id), { ['re.' + me()]: c.re?.[me()] === e ? deleteField() : e }).catch(e2 => toast(errMsg(e2))); },
-  pardonSet: () => modal('كارت العفو', `<label>الغرامة (ج.م) — صفر يبقى ببلاش<input name="fee" type="number" min="0" step="0.5" inputmode="decimal" value="${+S.pardonFee || 0}" required></label>
-      <label>كام مرة في الشهر<input name="max" type="number" min="0" max="31" inputmode="numeric" value="${S.pardonMax ?? 1}" required></label>
+  pardonSet: () => modal('كارت العفو', `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="on" value="1" style="width:auto" ${S.pardonOn ? 'checked' : ''}> كارت العفو شغال</label>
+      <label>الغرامة (ج.م) — صفر يبقى ببلاش<input name="fee" type="number" min="0" max="100" step="0.5" inputmode="decimal" value="${+S.pardonFee || 0}" required></label>
+      <label>كام مرة<input name="max" type="number" min="0" max="31" inputmode="numeric" value="${S.pardonMax ?? 1}" required></label>
+      <label>في<select name="per">${Object.entries({ day:'اليوم', week:'الأسبوع', month:'الشهر' }).map(([k, v]) => `<option value="${k}" ${S.pardonPer === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label>أمين صندوق الفطار<select name="tr"><option value="">— اللي بيدفع الطلبية —</option>${Object.values(S.users).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(u => `<option value="${u.id}" ${S.treasurer === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></label>`,
-      f => setDoc(doc(db,'config','app'), { pardonFee: Math.max(0, +f.get('fee') || 0), pardonMax: Math.max(0, Math.floor(+f.get('max') || 0)), treasurer: f.get('tr') || null }, { merge:true }), 'حفظ'),
+      f => setDoc(doc(db,'config','app'), { pardonOn: f.get('on') === '1', pardonPer: f.get('per') || 'month', pardonFee: Math.min(100, Math.max(0, +f.get('fee') || 0)), pardonMax: Math.max(0, Math.floor(+f.get('max') || 0)), treasurer: f.get('tr') || null }, { merge:true }), 'حفظ'),
   bigBillSet: () => modal('حد الفاتورة الكبيرة', `<label>المبلغ (ج.م)<input name="v" type="number" min="1" inputmode="numeric" value="${S.bigBill || 300}" required></label>`,
       f => { const v = +f.get('v'); if (!(v > 0)) return; return setDoc(doc(db,'config','app'), { bigBill: v }, { merge:true }); }, 'حفظ'),
   girlsSet: () => { const cur = new Set(S.girls || []);
@@ -1403,7 +1457,7 @@ const A = {
   remindOrder: id => { const o = S.orders.find(x => x.id === id); if (!o) return;
     const inOrder = new Set(orderCalc(o).parts.map(p => p.uid)), skip = Object.fromEntries(Object.values(S.users).filter(u => u.skips?.[id]).map(u => [u.id, 1]));
     const pool = o.lunch ? [...new Set([...(S.lunchMembers||[]), ...(S.admins||[])])] : Object.keys(S.users);
-    const to = pool.filter(u => !inOrder.has(u) && !skip[u] && u !== me());
+    const to = pool.filter(u => !inOrder.has(u) && !skip[u] && u !== me() && !isAway(u));
     if (!to.length) return toast('الكل طلب أو قال مش النهارده 👌');
     pushSend('لسه ماطلبتش! ⏰', `«${o.title}»${o.deadline ? ' — آخر معاد ' + o.deadline : ''}، الحق قبل ما تتقفل`, '#order/' + id, to, 'remind');
     toast(`اتبعت تذكير لـ ${to.length}`); },
@@ -1438,14 +1492,14 @@ const A = {
     <label>حوّلت لـ<select name="to" required>${userOptions(to, me())}</select></label>
     <div id="paybox">${payBox(to || Object.values(S.users).filter(u=>u.id!==me()).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'))[0]?.id)}</div>
     <label>المبلغ<input name="amount" type="number" min="0.01" step="any" required value="${amt || ''}"></label>
-    <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="jar" value="1" style="width:auto" checked> 🐷 قرّب لفوق وحط الفكة في الحصالة</label>
+    ${S.jarOn ? `<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="jar" value="1" style="width:auto" ${S.jarDef ? 'checked' : ''}> 🐷 قرّب لأقرب ${S.jarRound > 1 ? S.jarRound + ' ج' : 'جنيه'} وحط الفرق في الحصالة</label>` : ''}
     <label>ملاحظة<input name="note" placeholder="مثلاً: انستاباي"></label>
     <p class="mut" style="font-size:13px;margin-top:0">مثلًا عليك 37.63: تحوّل 38، والـ0.37 تروح الحصالة. التحويل مش بيتحسب غير لما اللي استلم يأكد.</p>`,
-    f => { const to = f.get('to'), raw = r2(+f.get('amount')), up = Math.ceil(raw - 0.001), jar = f.get('jar') && up > raw ? r2(up - raw) : 0, amount = raw;
+    f => { const to = f.get('to'), raw = r2(+f.get('amount')), unit = S.jarRound || 1, up = Math.ceil((raw - 0.001) / unit) * unit, jar = S.jarOn && f.get('jar') && up > raw ? Math.min(9.99, r2(up - raw)) : 0, amount = raw;
       const dup = S.transfers.find(t => t.fromUid === me() && t.toUid === to && !t.confirmed && !t.rejected && Math.abs((+t.amount||0) - amount) < 0.01);
       if (dup && !confirm(`انت مسجّل قبل كده تحويل ${money(amount)} لـ ${uname(to)} ولسه مستني تأكيد.\nتسجّل تحويل تاني؟`)) return;
       // من غير ما نستنى السيرفر: التحويل بيظهر على طول ويتبعت في الخلفية
-      pushSend('تحويل مستني تأكيدك 💸', `${uname(me())} بيقول حوّلك ${money(jar ? Math.ceil(amount) : amount)}`, '#transfers', [to], 'transfer');
+      pushSend('تحويل مستني تأكيدك 💸', `${uname(me())} بيقول حوّلك ${money(jar ? r2(amount + jar) : amount)}`, '#transfers', [to], 'transfer');
       addW('t', collection(db,'transfers'), { fromUid:me(), toUid:to, amount, ...(jar ? { jar } : {}), note:f.get('note').trim(), confirmed:false, createdAt:serverTimestamp() }).catch(e => toast(errMsg(e)));
       toast(jar ? `اتسجّل ✓ — حوّل ${money(up)}، و${money(jar)} راحوا الحصالة 🐷` : `اتسجّل ✓ — مستني ${uname(to)} يأكد إنه وصله`); location.hash = 'transfers'; }, 'سجّل'),
   jarPayOrder: async oid => {
@@ -1704,6 +1758,7 @@ function pushSend(title, body, hash, uids, kind){
   if (kind && S.pushCfg?.[kind] === false) return Promise.resolve({ sent:0, off:true });
   const subs = [];
   for (const u of Object.values(S.users)){ if ((u.id === me() && !uids?.includes(me())) || (uids && !uids.includes(u.id)) || (kind && u.pushOff?.[kind])) continue;
+    if (u.away === todayStr() && ['order','lunch','remind','runner','poll'].includes(kind)) continue;
     for (const v of Object.values(u.push || {})) if (v?.endpoint && v.keys) subs.push({ endpoint:v.endpoint, keys:v.keys }); }
   if (!subs.length) return Promise.resolve({ sent:0, none:true });
   return (auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve('')).catch(() => '')
