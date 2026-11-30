@@ -21,7 +21,8 @@ service cloud.firestore {
     function rlOk(k, ms) { return getAfter(rlPath()).data[k] == request.time
       && (!exists(rlPath()) || !(k in get(rlPath()).data) || get(rlPath()).data[k] < request.time - duration.value(ms, 'ms')); }
     function validFee(d) { return !('fee' in d) || (d.fee is number && d.fee >= 0 && d.fee <= 500); }
-    function validItem(d) { return d.name is string && d.name.size() > 0 && d.qty is number && d.qty > 0 && d.price is number && d.price >= 0; }
+    function validItem(d) { return d.name is string && d.name.size() > 0 && d.qty is number && d.qty > 0 && d.price is number && d.price >= 0
+      && (!('share' in d) || (d.share is list && d.share.size() <= 10)); }
 
     match /rl/{uid} {
       allow read: if isMe(uid);
