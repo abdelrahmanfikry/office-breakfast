@@ -70,7 +70,7 @@ service cloud.firestore {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid && request.resource.data.status == 'open' && validFee(request.resource.data) && rlOk('o', 10000);
       allow update: if signedIn() && request.resource.data.createdBy == resource.data.createdBy && validFee(request.resource.data)
-                    && (resource.data.createdBy == request.auth.uid || resource.data.payerUid == request.auth.uid
+                    && (resource.data.createdBy == request.auth.uid || resource.data.payerUid == request.auth.uid || isAdmin()
                         // عجلة الحظ: أي حد يلفها ويسجّل مين هينزل (الحقول دي بس)
                         || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['runnerUid', 'runnerLine', 'runnerAt', 'runnerSpins', 'autoRemind']));
       allow delete: if isAdmin();
