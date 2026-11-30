@@ -221,8 +221,10 @@ function orderCalc(o){
   const its = (S.items[o.id] || []).slice().sort((a,b)=>tsOf(a.createdAt)-tsOf(b.createdAt));
   const per = {};
   for (const it of its){
-    const p = per[it.uid] ??= { uid:it.uid, items:[], sub:0 };
-    p.items.push(it); p.sub += (+it.qty||0) * (+it.price||0);
+    const p = per[it.uid] ??= { uid:it.uid, items:[], shared:[], sub:0 };
+    const cost = (+it.qty||0) * (+it.price||0), with_ = [...new Set((it.share || []).filter(u => u && u !== it.uid))], n = with_.length + 1;
+    p.items.push(it); p.sub += cost / n;
+    for (const u of with_){ const q = per[u] ??= { uid:u, items:[], shared:[], sub:0 }; q.shared.push({ it, part: cost / n }); q.sub += cost / n; }
   }
   const parts = Object.values(per);
   const fee = Math.min(500, Math.max(0, +o.fee || 0)), share = parts.length ? fee / parts.length : 0;
@@ -240,7 +242,7 @@ function ledger(){
     (pair[dr] ??= {})[cr] = (pair[dr][cr]||0) - amt;
   };
   for (const o of S.orders){
-    if (o.status !== 'closed' || !o.payerUid) continue;
+    if (o.status !== 'closed' || !o.payerUid || o.treat) continue; // 🎁 عزومة: محدش عليه حاجة
     for (const p of orderCalc(o).parts) add(o.payerUid, p.uid, Math.max(0, p.total));
   }
   for (const t of S.transfers) if (t.confirmed) trAdd(add, t);
@@ -647,7 +649,7 @@ function vHome(){
     <a href="#money" class="stat bad"><small>عليك للناس</small><b>${money(t.owe)}</b></a>
   </div>
   ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
-  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm ${isAway(me()) ? 'pri' : ''}" data-act="awayToggle">${isAway(me()) ? '🏖️ انت مش موجود النهارده — اضغط لو رجعت' : '🏖️ مش موجود النهارده'}</button></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm pri" data-act="goingDown">🙋 أنا نازل — حد عاوز حاجة؟</button><button class="btn sm ${isAway(me()) ? 'pri' : ''}" data-act="awayToggle">${isAway(me()) ? '🏖️ انت مش موجود النهارده — اضغط لو رجعت' : '🏖️ مش موجود النهارده'}</button></div>
   ${vJar()}
   ${isAdmin() && (S.pending||[]).length ? `<a href="#members" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
   ${pend.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px"><span class="pill warn">${pend.length}</span> تحويل محتاج تأكيدك إنه وصلك</a>`:''}
@@ -697,9 +699,10 @@ function vOrder(id){
   const people = c.parts.length ? c.parts.sort((a,b)=> (a.uid===me()?-1:b.uid===me()?1:0)).map(p => `
     <div class="person">
       <div class="between"><b>${esc(uname(p.uid))}${p.uid===me()?' (انت)':''}${race(p.uid)}</b><b>${money(p.total)}</b></div>
-      ${p.items.map(it => `<div class="it"><span class="n">${r2(it.qty)} × ${esc(it.name)}${it.note?` <span class="note">— ${esc(it.note)}</span>`:''}</span>
-        <span class="p mut">${money(it.qty*it.price)}</span>
+      ${p.items.map(it => `<div class="it"><span class="n">${r2(it.qty)} × ${esc(it.name)}${it.note?` <span class="note">— ${esc(it.note)}</span>`:''}${(it.share||[]).length ? ` <span class="note">🍗 ÷${it.share.length + 1} مع ${it.share.map(u => esc(uname(u))).join('، ')}</span>` : ''}</span>
+        <span class="p mut">${money((it.qty*it.price) / ((it.share||[]).length + 1))}</span>
         ${open && it.uid===me() ? `<button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|-1" title="قلّل">−</button><button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|1" title="زوّد">+</button><button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}">تعديل</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}">حذف</button>`: isAdmin() && it.uid !== me() ? `<button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}" title="حذف (أدمن)">🗑️</button>` : ''}</div>`).join('')}
+      ${(p.shared||[]).map(x => `<div class="it"><span class="n">🍗 نصيبه من ${esc(x.it.name)} <span class="note">(مع ${esc(uname(x.it.uid))})</span></span><span class="p mut">${money(x.part)}</span></div>`).join('')}
       ${c.share ? `<div class="it mut"><span class="n">نصيبه من التوصيل/الخدمة</span><span class="p">${money(c.share)}</span></div>` : ''}
       ${o.status==='closed' && p.uid!==o.payerUid ? `<div class="mut" style="font-size:13px">عليه لـ ${esc(uname(o.payerUid))}: <b class="bad">${money(p.total)}</b></div>` : ''}
     </div>`).join('') : '<div class="empty">لسه محدش طلب</div>';
@@ -718,12 +721,14 @@ function vOrder(id){
     ${bigBillBox(o, c.total)}
     ${jarOrderBox(o, c)}
     ${rateBox(o)}
-    ${mine ? `<div class="mut" style="margin-top:4px">طلبك: <b class="${o.payerUid===me()?'':'bad'}">${money(mine.total)}</b></div>`:''}
+    ${o.treat ? `<div class="card" style="margin-top:8px;text-align:center;background:var(--pri2)">🎁 <b>عزومة من ${esc(uname(o.payerUid))}</b> — محدش عليه حاجة في الطلبية دي 🙏</div>` : ''}
+    ${mine && !o.treat ? `<div class="mut" style="margin-top:4px">طلبك: <b class="${o.payerUid===me()?'':'bad'}">${money(mine.total)}</b></div>`:''}
     ${manage ? `<div class="row" style="margin-top:12px">
       ${open ? `<button class="btn" data-act="remindOrder" data-id="${o.id}">🔔 فكّر اللي ماطلبش</button>` : ''}
       ${open ? `<button class="btn pri" data-act="setStatus" data-id="${o.id}" data-x="closed">اقفل الطلبية (اتطلبت)</button>` : o.status==='closed' ? `<button class="btn" data-act="setStatus" data-id="${o.id}" data-x="open">افتحها تاني</button>` : `<button class="btn" data-act="setStatus" data-id="${o.id}" data-x="open">رجّعها</button>`}
       <button class="btn" data-act="editOrder" data-id="${o.id}">تعديل</button>
       ${o.status!=='cancelled' ? `<button class="btn dan" data-act="setStatus" data-id="${o.id}" data-x="cancelled">إلغاء</button>`:''}
+      <button class="btn ${o.treat ? 'pri' : ''}" data-act="treatToggle" data-id="${o.id}">${o.treat ? '🎁 عزومة ✓ (اضغط تلغيها)' : '🎁 خليها عزومة'}</button>
       ${isAdmin() ? `<button class="btn dan" data-act="delOrderAdmin" data-id="${o.id}">🗑️ امسح الطلبية</button>` : ''}
     </div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="copySum" data-id="${o.id}">انسخ الطلبية كلها</button>
@@ -786,7 +791,8 @@ function vMoney(){
     const pay = S.users[uid]?.payInfo;
     return `<div class="person"><div class="between">
       <div>${v<0 ? `انت عليك لـ <b>${esc(uname(uid))}</b>` : `<b>${esc(uname(uid))}</b> عليه ليك`}
-      ${v<0 && pay ? `<div class="mut" style="font-size:13px">بيانات التحويل: ${esc(pay)} <a href="#" data-act="copyTxt" data-id="${esc(pay)}">نسخ</a></div>`:''}</div>
+      ${v<0 && pay ? `<div class="mut" style="font-size:13px">بيانات التحويل: ${esc(pay)} <a href="#" data-act="copyTxt" data-id="${esc(pay)}">نسخ</a></div>`:''}
+      ${v<0 ? `<button class="btn sm" style="margin-top:4px" data-act="payNow" data-id="${uid}" data-x="${r2(-v)}">💳 ادفع</button>` : ''}</div>
       <div style="text-align:end"><b class="${v<0?'bad':'ok'}">${money(Math.abs(v))}</b>
       ${v<0 ? (() => { const pend = S.transfers.filter(t => t.fromUid===me() && t.toUid===uid && !t.confirmed && !t.rejected).reduce((a,t) => a + (+t.amount||0), 0);
         return pend > 0 ? `<div class="mut" style="font-size:12px">سجّلت ${money(pend)} — مستني تأكيده</div>` : `<div><button class="btn sm pri" data-act="newTransfer" data-id="${uid}" data-x="${r2(-v)}">سجّل إنك حوّلت</button></div>`; })() : ''}</div>
@@ -844,7 +850,7 @@ function vMenus(){
   ${S.rests.length ? `<div class="grid">${S.rests.map(r => `<div class="card">
     <div class="between"><h3>${esc(r.name)} <span class="mut" style="font-size:13px;font-weight:400">${starsTxt(r)}</span></h3>${canRest(r) ? `<button class="btn sm" data-act="editRest" data-id="${r.id}">تعديل</button>` : `<span class="mut" style="font-size:12px">🔒 ${esc(uname(r.createdBy) || 'الأدمن')}</span>`}</div>
     ${r.phone?`<div class="mut" style="font-size:13px"><a href="tel:${esc(r.phone)}">${esc(r.phone)}</a></div>`:''}
-    ${(r.items||[]).map(m=>`<div class="it"><span class="n">${esc(m.name)}</span><span class="p mut">${money(m.price)}</span></div>`).join('') || '<div class="mut">مفيش أصناف</div>'}
+    ${(r.items||[]).map(m=>`<div class="it"><span class="n">${esc(m.name)}</span><span class="p mut">${money(m.price)}${priceTag(m)}</span></div>`).join('') || '<div class="mut">مفيش أصناف</div>'}
   </div>`).join('')}</div>` : '<div class="card empty">مفيش منيوهات لسه</div>'}
   <button class="btn pri fab" data-act="newRest">+ مطعم</button>`;
 }
@@ -855,7 +861,7 @@ function vProfile(){
   return `<h2>حسابي</h2><div class="card">
     <form id="profForm">
       <label>الاسم<input name="name" required value="${esc(u.name||'')}"></label>
-      <label>بيانات التحويل ليك (انستاباي / محفظة / IBAN) — بتظهر للي عليه فلوس ليك<input name="payInfo" value="${esc(u.payInfo||'')}"></label>
+      <label>بيانات التحويل ليك (انستاباي / محفظة / IBAN) — بتظهر للي عليه فلوس ليك<input name="payInfo" placeholder="مثلًا لينك انستاباي: https://ipn.eg/S/..." value="${esc(u.payInfo||'')}"><small class="mut">💡 لو حطيت <b>لينك انستاباي</b>، زرار «💳 ادفع» هيفتح انستاباي على طول والمبلغ منسوخ.</small></label>
       <button class="btn pri" type="submit">حفظ</button>
     </form></div>
   ${vApp()}
@@ -1081,13 +1087,16 @@ function readOrderForm(f){
 }
 function itemForm(o, it = {}){
   const list = quickList(o);
-  const chips = list.length ? `<div class="mut" style="font-size:13px;margin-bottom:4px">اختار صنف:</div><div class="chips">${list.map(m=>`<button type="button" class="chip" data-act="pickItem" data-id="${esc(m.name)}" data-x="${m.price}">${esc(m.name)}${m.price?` <small>${money(m.price)}</small>`:''}</button>`).join('')}</div>` : '';
+  const chips = list.length ? `<div class="mut" style="font-size:13px;margin-bottom:4px">اختار صنف:</div><div class="chips">${list.map(m=>`<button type="button" class="chip" data-act="pickItem" data-id="${esc(m.name)}" data-x="${m.price}">${esc(m.name)}${m.price?` <small>${money(m.price)}</small>`:''}${m.tag||''}</button>`).join('')}</div>` : '';
   const hasPrev = !it.id && lastMyItems(o).length;
   return `${chips}
   <label>الصنف<input id="f_name" name="name" required value="${esc(it.name || '')}"></label>
   <div class="row2"><label>العدد<input name="qty" type="number" min="0.1" step="any" required value="${it.qty || 1}"></label>
   <label>سعر الواحدة<input id="f_price" name="price" type="number" min="0" step="any" required value="${it.price ?? ''}"></label></div>
   <label>ملاحظة<input name="note" placeholder="مثلاً: من غير بصل" value="${esc(it.note || '')}"></label>
+  <details ${(it.share||[]).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer">🍗 مقسوم مع حد؟ ${(it.share||[]).length ? `(${it.share.length})` : ''}</summary>
+    <div class="chips" style="margin-top:6px">${Object.values(S.users).filter(u => u.id !== (it.uid || me())).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(u => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="share" value="${u.id}" style="width:auto;margin:0 0 0 4px" ${(it.share||[]).includes(u.id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('')}</div>
+    <div class="mut" style="font-size:12px">السعر بيتقسم بالتساوي عليك وعلى اللي تختارهم.</div></details>
   ${hasPrev ? `<p style="margin:0 0 10px"><a href="#" data-act="repeatLast" data-id="${o.id}">كرّر آخر طلب ليا (${hasPrev} صنف)</a></p>` : ''}`;
 }
 // طلبي المعتاد: أكتر تركيبة طلبتها في آخر 10 طلبيات (من نفس المطعم لو موجود) — التعادل للأحدث
@@ -1266,6 +1275,32 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  treatToggle: id => { const o = S.orders.find(x => x.id === id); if (!o) return;
+    if (!o.treat && !confirm(`تخليها عزومة؟ ${uname(o.payerUid) || 'اللي بيدفع'} هيدفع الطلبية كلها ومحدش هيبقى عليه حاجة.`)) return;
+    return updateDoc(doc(db,'orders',id), { treat: !o.treat }).then(() => toast(o.treat ? 'رجعت طلبية عادية' : '🎁 بقت عزومة')).catch(e => toast(errMsg(e))); },
+  payNow: (uid, amt) => { const pay = (S.users[uid]?.payInfo || '').trim(), a = r2(+amt || 0);
+    const url = (pay.match(/https?:\/\/\S+/) || [])[0], phone = (pay.replace(/[\s-]/g, '').match(/01[0-25]\d{8}/) || [])[0];
+    // لينك انستاباي (أو أي لينك دفع): ينسخ المبلغ ويفتح اللينك على طول — يلصق المبلغ ويحوّل
+    const lnk = url || (/(^|\s)(ipn\.eg\/\S+)/i.exec(pay) || [])[2] && 'https://' + /(ipn\.eg\/\S+)/i.exec(pay)[1];
+    if (lnk){ (navigator.clipboard?.writeText(String(a)) || Promise.reject()).then(() => toast(`المبلغ ${a} اتنسخ 📋 — الصقه في انستاباي`)).catch(() => toast(`اكتب المبلغ: ${a}`));
+      window.open(lnk, '_blank', 'noopener');
+      return setTimeout(() => modal(`💳 حوّلت لـ ${uname(uid)}؟`, `<div class="card" style="text-align:center"><b style="font-size:24px">${money(a)}</b><div class="mut" style="font-size:12px">المبلغ متنسخ — بعد ما تحوّل سجّلها علشان يأكّد</div></div>`,
+        () => setTimeout(() => A.newTransfer(uid, a), 50), 'حوّلت — سجّلها'), 300); }
+    modal(`💳 ادفع لـ ${uname(uid)}`, `<div class="card" style="text-align:center"><div class="mut">المبلغ</div><b style="font-size:26px">${money(a)}</b>
+        <div><a href="#" data-act="copyTxt" data-id="${a}">نسخ المبلغ</a></div></div>
+      ${pay ? `<div class="card"><div class="mut" style="font-size:12px">بيانات التحويل</div><b style="direction:ltr;unicode-bidi:embed">${esc(pay)}</b> <a href="#" data-act="copyTxt" data-id="${esc(phone || pay)}">نسخ</a></div>` : `<p class="mut">${esc(uname(uid))} لسه مكتبش بيانات التحويل — قوله يكتبها من «حسابي».</p>`}
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        ${phone ? `<a class="btn" href="tel:*9*7*${phone}*${Math.ceil(a)}%23">📱 فودافون كاش (${Math.ceil(a)})</a>` : ''}</div>
+      <p class="mut" style="font-size:12px">بعد ما تحوّل، اضغط «سجّلت» علشان يوصله يأكّد.</p>`,
+      () => setTimeout(() => A.newTransfer(uid, a), 50), 'حوّلت — سجّلها'); },
+  goingDown: () => { const t = new Date(Date.now() + 10 * 60e3), hh = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+    modal('🙋 انت نازل', `<label>رايح فين؟<input name="title" maxlength="60" placeholder="مثلًا: البقالة / الكشك / الفول" required></label>
+      <label>قدامهم لحد<input name="deadline" type="time" value="${hh}"></label>
+      <p class="mut" style="font-size:12px">هيوصل إشعار للكل إنك نازل، واللي عاوز حاجة يضيفها في الطلبية، وانت اللي هتدفع وتتحاسب بعدين.</p>`,
+      async f => { const title = '🙋 ' + uname(me()) + ' نازل — ' + f.get('title').trim();
+        const ref = await addW('o', collection(db,'orders'), { title, day: todayStr(), restaurantId:'', restaurantName:'', payerUid: me(), fee: 0, deadline: f.get('deadline') || '', note:'', status:'open', createdBy: me(), runnerUid: me(), runnerLine: 'نازل بمزاجه 🙋', createdAt: serverTimestamp() });
+        pushSend('🙋 ' + uname(me()) + ' نازل', `${f.get('title').trim()} — عاوز حاجة؟ قدامك لحد ${f.get('deadline') || 'شوية'}`, '#order/' + ref.id, null, 'order');
+        location.hash = 'order/' + ref.id; }, 'ابعت للكل'); },
   delOrderAdmin: async id => { const o = S.orders.find(x => x.id === id); if (!o || !isAdmin()) return;
     const n = (S.items[id] || []).length;
     if (!confirm(`تمسح «${o.title}» نهائي${n ? ` ومعاها ${n} صنف` : ''}؟${o.status === 'closed' ? '\n⚠️ الطلبية دي مقفولة — مسحها هيغيّر حسابات الناس.' : ''}\nمينفعش ترجع.`)) return;
@@ -1460,7 +1495,7 @@ const A = {
     await updateDoc(doc(db,'orders',id), { status:st, ...(st==='closed'?{closedAt:serverTimestamp()}:{}) });
     if (st === 'closed'){ const o = S.orders.find(x => x.id === id), c = o && orderCalc(o);
       if (c) for (const p of c.parts) if (p.uid !== o.payerUid)
-        pushSend('الطلبية اتقفلت ✅', `«${o.title}» — نصيبك ${money(p.total)}، ادفع لـ ${uname(o.payerUid)}`, '#order/' + id, [p.uid], 'closed'); }
+        pushSend(o.treat ? '🎁 عزومة!' : 'الطلبية اتقفلت ✅', o.treat ? `«${o.title}» عزومة من ${uname(o.payerUid)} — مش عليك حاجة، قوله شكرًا 🙏` : `«${o.title}» — نصيبك ${money(p.total)}، ادفع لـ ${uname(o.payerUid)}`, '#order/' + id, [p.uid], 'closed'); }
   },
   remindOrder: id => { const o = S.orders.find(x => x.id === id); if (!o) return;
     const inOrder = new Set(orderCalc(o).parts.map(p => p.uid)), skip = Object.fromEntries(Object.values(S.users).filter(u => u.skips?.[id]).map(u => [u.id, 1]));
@@ -1472,7 +1507,7 @@ const A = {
 
   addItem: id => { const o = S.orders.find(x=>x.id===id); modal('أضف طلبك', itemForm(o), f => addItemFromForm(o, f), 'أضف'); },
   editItem: (oid, iid) => { const o = S.orders.find(x=>x.id===oid), it = (S.items[oid]||[]).find(x=>x.id===iid);
-    modal('تعديل الصنف', itemForm(o, it), f => updW('i', doc(db,'orders',oid,'items',iid), { name:f.get('name').trim(), qty:+f.get('qty'), price:+f.get('price'), note:f.get('note').trim() })); },
+    modal('تعديل الصنف', itemForm(o, it), f => updW('i', doc(db,'orders',oid,'items',iid), { name:f.get('name').trim(), qty:+f.get('qty'), price:+f.get('price'), note:f.get('note').trim(), share: f.getAll('share').filter(Boolean).slice(0, 10) })); },
   delItem: async (oid, iid) => { if (confirm('تحذف الصنف ده؟')) await deleteDoc(doc(db,'orders',oid,'items',iid)); },
   pickItem: (name, price) => { $('#f_name').value = name; if (+price) $('#f_price').value = price; else $('#f_price').focus(); },
   quick: async (oid, name) => {
@@ -1563,7 +1598,8 @@ function readPriceRows(f){
 // إضافة صنف من الفورم + حفظ سعره لو كان ناقص أو اتغيّر (علشان يتكتب مرة واحدة)
 async function addItemFromForm(o, f){
   const name = f.get('name').trim(), price = +f.get('price');
-  await addW('i', collection(db,'orders',o.id,'items'), { uid:me(), orderId:o.id, name, qty:+f.get('qty'), price, note:f.get('note').trim(), createdAt:serverTimestamp() });
+  const share = f.getAll('share').filter(Boolean).slice(0, 10);
+  await addW('i', collection(db,'orders',o.id,'items'), { uid:me(), orderId:o.id, name, qty:+f.get('qty'), price, note:f.get('note').trim(), ...(share.length ? { share } : {}), createdAt:serverTimestamp() });
   await savePrice(o, name, price).catch(()=>{});
 }
 // المنيوهات: الأدمن وصاحب المنيو بس يعدّلوا · الأصناف الثابتة للأدمن بس
@@ -1575,7 +1611,7 @@ async function savePrice(o, name, price){
   if (!r && !isAdmin()) return;
   if (r){ // سعر خاص بالمطعم
     const items = (r.items||[]).map(m => ({...m})), m = items.find(x => x.name === name);
-    if (m) m.price = price; else items.push({ name, price });
+    if (m){ if (+m.price && +m.price !== price){ m.prev = +m.price; m.chAt = Date.now(); } m.price = price; } else items.push({ name, price });
     await updateDoc(doc(db,'restaurants',r.id), { items });
   }
   const cat = S.catalog.map(m => ({...m})), c = cat.find(m => m.name === name);
@@ -1598,8 +1634,15 @@ function menuOf(o){
 }
 function quickList(o){
   const names = [...new Set(menuOf(o).map(m=>m.name))];
-  return names.map(name => ({ name, price: priceFor(o, name) }));
+  const ri = S.rests.find(x => x.id === o.restaurantId)?.items || [];
+  return names.map(name => ({ name, price: priceFor(o, name), tag: priceTag(ri.find(m => m.name === name)) }));
 }
+// تاريخ الأسعار: لو سعر صنف اتغيّر نحفظ القديم وإمتى (تنبيه «السعر زاد/قل» لمدة أسبوعين)
+function withHist(oldItems, newItems){ const old = new Map((oldItems || []).map(m => [m.name, m]));
+  return newItems.map(m => { const o = old.get(m.name); if (o && +o.price && +m.price && +o.price !== +m.price) return { ...m, prev: +o.price, chAt: Date.now() };
+    return o?.chAt ? { ...m, prev: o.prev, chAt: o.chAt } : { name: m.name, price: m.price }; }); }
+function priceTag(m){ if (!m?.chAt || Date.now() - m.chAt > 14 * 864e5 || !+m.prev) return '';
+  const up = +m.price > +m.prev; return ` <small class="${up ? 'bad' : 'ok'}" title="اتغيّر ${new Date(m.chAt).toLocaleDateString('ar-EG',{day:'numeric',month:'short'})}">${up ? '↑' : '↓'} من ${money(m.prev)}</small>`; }
 function restModal(r = {}){
   const base = r.id ? (r.items||[]) : S.catalog.map(m => ({ name:m.name, price:m.price }));
   modal(r.id ? 'تعديل المطعم' : 'مطعم جديد', `
@@ -1608,7 +1651,7 @@ function restModal(r = {}){
     <div class="mut" style="font-size:13px;margin-bottom:6px">أسعار المطعم ده (اللي تسيبه فاضي هياخد السعر الافتراضي):</div>
     ${priceRows(base)}`,
     async f => {
-      const items = readPriceRows(f);
+      const items = r.id ? withHist(r.items, readPriceRows(f)) : readPriceRows(f);
       const data = { name:f.get('name').trim(), phone:f.get('phone').trim(), items };
       if (r.id) await updateDoc(doc(db,'restaurants',r.id), data);
       else await addDoc(collection(db,'restaurants'), { ...data, createdBy:me(), createdAt:serverTimestamp() });
