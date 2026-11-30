@@ -690,7 +690,7 @@ function waNum(o){
 function vOrder(id){
   const o = S.orders.find(x => x.id === id);
   if (!o) return '<div class="card empty">الطلبية مش موجودة</div>';
-  const c = orderCalc(o), open = o.status === 'open', manage = o.createdBy===me() || o.payerUid===me();
+  const c = orderCalc(o), open = o.status === 'open', manage = o.createdBy===me() || o.payerUid===me() || isAdmin();
   const mine = c.parts.find(p => p.uid===me());
   const order1 = [...new Set(c.its.map(i => i.uid))], fast = order1[0], slow = order1.length >= 3 && o.status !== 'open' ? order1[order1.length - 1] : null;
   const race = u => u === fast && order1.length >= 2 ? ' <span title="أول واحد طلب">⚡</span>' : u === slow ? ' <span title="آخر واحد طلب">🐢</span>' : '';
@@ -699,7 +699,7 @@ function vOrder(id){
       <div class="between"><b>${esc(uname(p.uid))}${p.uid===me()?' (انت)':''}${race(p.uid)}</b><b>${money(p.total)}</b></div>
       ${p.items.map(it => `<div class="it"><span class="n">${r2(it.qty)} × ${esc(it.name)}${it.note?` <span class="note">— ${esc(it.note)}</span>`:''}</span>
         <span class="p mut">${money(it.qty*it.price)}</span>
-        ${open && it.uid===me() ? `<button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|-1" title="قلّل">−</button><button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|1" title="زوّد">+</button><button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}">تعديل</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}">حذف</button>`:''}</div>`).join('')}
+        ${open && it.uid===me() ? `<button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|-1" title="قلّل">−</button><button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|1" title="زوّد">+</button><button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}">تعديل</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}">حذف</button>`: isAdmin() && it.uid !== me() ? `<button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}" title="حذف (أدمن)">🗑️</button>` : ''}</div>`).join('')}
       ${c.share ? `<div class="it mut"><span class="n">نصيبه من التوصيل/الخدمة</span><span class="p">${money(c.share)}</span></div>` : ''}
       ${o.status==='closed' && p.uid!==o.payerUid ? `<div class="mut" style="font-size:13px">عليه لـ ${esc(uname(o.payerUid))}: <b class="bad">${money(p.total)}</b></div>` : ''}
     </div>`).join('') : '<div class="empty">لسه محدش طلب</div>';
@@ -724,6 +724,7 @@ function vOrder(id){
       ${open ? `<button class="btn pri" data-act="setStatus" data-id="${o.id}" data-x="closed">اقفل الطلبية (اتطلبت)</button>` : o.status==='closed' ? `<button class="btn" data-act="setStatus" data-id="${o.id}" data-x="open">افتحها تاني</button>` : `<button class="btn" data-act="setStatus" data-id="${o.id}" data-x="open">رجّعها</button>`}
       <button class="btn" data-act="editOrder" data-id="${o.id}">تعديل</button>
       ${o.status!=='cancelled' ? `<button class="btn dan" data-act="setStatus" data-id="${o.id}" data-x="cancelled">إلغاء</button>`:''}
+      ${isAdmin() ? `<button class="btn dan" data-act="delOrderAdmin" data-id="${o.id}">🗑️ امسح الطلبية</button>` : ''}
     </div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="copySum" data-id="${o.id}">انسخ الطلبية كلها</button>
       ${waNum(o) ? `<a class="btn" style="background:#25d366;border-color:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${waNum(o)}?text=${encodeURIComponent(restText(o))}">ابعتها للمطعم واتساب</a>` : `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(summaryText(o))}">ابعت واتساب</a>`}</div>
@@ -1010,7 +1011,7 @@ function wResult(o){
   el.innerHTML = `<div class="wres"><div class="mut" style="font-size:12px">قرار العجلة النهائي:</div>
     <div class="wwin">${esc(uname(o.runnerUid))}</div><div style="margin-bottom:8px">${esc(o.runnerLine || '')}</div>
     <div class="order-box"><b>المطلوب من ${esc(uname(o.runnerUid))}:</b><br>${lines.join(' · ') || 'لسه محدش طلب'}<br><b>الحساب: ${money(c.total)}</b></div>
-    <div class="row" style="justify-content:center"><button type="button" class="btn" data-act="wObject">أنا معترض</button><button type="button" class="btn" data-act="pdf" data-id="${o.id}">PDF الطلبية</button>${o.createdBy === me() || o.payerUid === me() ? `<button type="button" class="btn" data-act="spinWheel" data-id="again">لِف تاني</button>` : ''}</div>
+    <div class="row" style="justify-content:center"><button type="button" class="btn" data-act="wObject">أنا معترض</button><button type="button" class="btn" data-act="pdf" data-id="${o.id}">PDF الطلبية</button>${o.createdBy === me() || o.payerUid === me() || isAdmin() ? `<button type="button" class="btn" data-act="spinWheel" data-id="again">لِف تاني</button>` : ''}</div>
     <div class="mut" id="wobj" style="font-size:13px;margin-top:8px"></div></div>`;
 }
 function confetti(){
@@ -1125,7 +1126,7 @@ const A = {
     sheet('مين هينزل؟', `<p class="mut" style="margin:-6px 0 10px;text-align:center;font-size:14px">العجلة هي اللي هتقرر، ومحدش ليه حق الاعتراض</p>
       <div class="wheelbox"><div class="pointer"></div><canvas id="wheel" width="760" height="760"></canvas><div class="hub">العجلة</div></div>
       <div class="wstatus" id="wstatus">${o.runnerUid ? `آخر قرار: ${esc(uname(o.runnerUid))}` : 'جاهزين؟ حد يدوس'}</div>
-      ${o.runnerUid && !(o.createdBy === me() || o.payerUid === me()) ? `<div class="mut" style="text-align:center;font-size:13px">العجلة اتلفت خلاص — اللي عمل الطلبية بس يقدر يعيدها</div>` : `<div class="row" style="justify-content:center"><button type="button" class="btn pri wbig" id="wspin" data-act="spinWheel">${o.runnerUid ? 'عيد اللفة' : 'لِف العجلة'}</button></div>`}
+      ${o.runnerUid && !(o.createdBy === me() || o.payerUid === me() || isAdmin()) ? `<div class="mut" style="text-align:center;font-size:13px">العجلة اتلفت خلاص — اللي عمل الطلبية أو الأدمن بس يقدر يعيدها</div>` : `<div class="row" style="justify-content:center"><button type="button" class="btn pri wbig" id="wspin" data-act="spinWheel">${o.runnerUid ? 'عيد اللفة' : 'لِف العجلة'}</button></div>`}
       <div id="wresult"></div>
       <div id="wpardon">${pardonBox(o)}</div>
       <div style="margin-top:14px"><b style="font-size:14px">مين داخل القرعة؟</b><div class="mut" style="font-size:12px;margin-bottom:6px">دوس على الاسم علشان تعفيه (نزل قبل كده، عنده اجتماع، رجله وجعاه…)</div><div class="chips" id="wpeople"></div></div>`);
@@ -1144,9 +1145,9 @@ const A = {
   wObject: () => { W.obj++; const el = $('#wobj'); if (el) el.textContent = W.obj >= 3 ? 'خلاص اتعاقبت: هتنزل بكرة كمان' : pick(OBJECTIONS); },
   spinWheel: (again) => {
     const ids = wActive(); if (W.spinning) return;
-    // لفة واحدة بس للطلبية — اللي عمل الطلبية أو اللي بيدفع بس يقدر يعيدها
+    // لفة واحدة بس للطلبية — اللي عمل الطلبية أو اللي بيدفع أو الأدمن بس يقدر يعيدها
     const oo = S.orders.find(x => x.id === W.oid);
-    if (oo?.runnerUid && !(oo.createdBy === me() || oo.payerUid === me()))
+    if (oo?.runnerUid && !(oo.createdBy === me() || oo.payerUid === me() || isAdmin()))
       return wStatus(`العجلة اتلفت خلاص — النازل: ${uname(oo.runnerUid)} · مفيش لف تاني`);
     if (!ids.length) return wStatus('رجّع حد للقرعة الأول');
     if (ids.every(isGirl)) return wStatus('مفيش ولا راجل فاضل في القرعة 😅 — رجّع حد من الرجالة أو انزلوا كلكم سوا');
@@ -1265,6 +1266,13 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  delOrderAdmin: async id => { const o = S.orders.find(x => x.id === id); if (!o || !isAdmin()) return;
+    const n = (S.items[id] || []).length;
+    if (!confirm(`تمسح «${o.title}» نهائي${n ? ` ومعاها ${n} صنف` : ''}؟${o.status === 'closed' ? '\n⚠️ الطلبية دي مقفولة — مسحها هيغيّر حسابات الناس.' : ''}\nمينفعش ترجع.`)) return;
+    try { const notes = await getDocs(collection(db,'orders',id,'notes')).catch(() => ({ docs: [] }));
+      const b = writeBatch(db); for (const it of (S.items[id] || [])) b.delete(doc(db,'orders',id,'items',it.id));
+      for (const d of notes.docs) b.delete(d.ref); b.delete(doc(db,'orders',id)); await b.commit();
+      toast('اتمسحت 🗑️'); location.hash = 'home'; } catch (e) { toast(errMsg(e)); } },
   awayToggle: () => setDoc(doc(db,'users',me()), { away: isAway(me()) ? deleteField() : todayStr() }, { merge:true }).then(() => toast(isAway(me()) ? 'أهلًا بيك تاني 👋' : 'تمام — مش هتدخل العجلة ومش هيجيلك تذكير النهارده 🏖️')).catch(e => toast(errMsg(e))),
   rateRest: (rid, n) => updateDoc(doc(db,'restaurants',rid), { ['rates.' + me()]: +n }).then(() => toast('شكرًا على التقييم ⭐')).catch(e => toast(errMsg(e))),
   remindSet: (_, m) => setDoc(doc(db,'config','app'), { remindMin: +m }, { merge:true }).then(() => toast(+m ? `التذكير قبل ${m} دقيقة ⏰` : 'التذكير اتقفل')),
