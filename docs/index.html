@@ -282,7 +282,9 @@ function settlement(){
   return out;
 }
 // علاقتي بالناس حسب التسوية: سالب = عليّ ليه · موجب = عليه ليّ
+// التبسيط (أقل عدد تحويلات) اختياري من الأدمن — مقفول: كل واحد يدفع للي عليه ليه فعلًا
 function mySettle(){
+  if (!S.simplify){ const p = ledger().pair[me()] || {}, m = {}; for (const [u, v] of Object.entries(p)) if (Math.abs(v) > EPS) m[u] = r2(v); return m; }
   const m = {}; for (const t of settlement()){ if (t.from === me()) m[t.to] = (m[t.to]||0) - t.amount; if (t.to === me()) m[t.from] = (m[t.from]||0) + t.amount; }
   return m;
 }
@@ -324,9 +326,9 @@ function startListeners(){
   });
   L('config', doc(db,'config','app'), d => {
     S.admins = d.exists() ? (d.data().admins || []) : null;
-    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
+    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
     const an = d.exists() ? (d.data().announce || null) : null, prev = S.announce;
-    if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me()) notify('إعلان من الأدمن', an.text, '#home');
+    if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me() && (!Array.isArray(an.to) || an.to.includes(me()))) notify('إعلان من الأدمن', an.text, '#home');
     S.announce = an;
     S.inbox = d.exists() ? (d.data().inbox || []) : [];
     const pl = d.exists() ? (d.data().poll || null) : null;
@@ -425,6 +427,7 @@ function vInbox(){
 // إعلان الأدمن: يظهر للكل فوق كل الصفحات، وكل واحد يقدر يقفله عنده
 function vAnnounce(){
   const an = S.announce; if (!an?.text || LS.get('ob_ann_seen') === String(an.at)) return '';
+  if (Array.isArray(an.to) && !an.to.includes(me()) && an.by !== me()) return ''; // إعلان لناس محددين بس
   return `<div class="ann"><span class="ann-i">📢</span><div class="ann-t">${esc(an.text)}<small>${esc(uname(an.by))}</small></div>
     <button class="ann-x" data-act="annSeen" aria-label="قفل">✕</button></div>`;
 }
@@ -802,11 +805,14 @@ function vMoney(){
   const others = Object.values(S.users).sort((a,b)=>(net[a.id]||0)-(net[b.id]||0));
   return `<a href="#report" class="card" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>تقرير الشهر</b><span class="mut">مين صرف كام، وألقاب الشهر ←</span></a>
   <h2>حسابي مع الناس</h2>
-  <p class="mut" style="font-size:12px;margin:-6px 0 8px">بيتسوّى لوحده بأقل عدد تحويلات — أي تحويل لأي حد بيتحسب.</p>
+  <p class="mut" style="font-size:12px;margin:-6px 0 8px">${S.simplify ? '🔀 الحسابات متبسّطة بأقل عدد تحويلات — ممكن تدفع لحد غير اللي طلبت معاه، وتحت كل سطر مكتوب الأصل.' : 'كل واحد بيدفع للي دفعله فعلًا.'}</p>
   <div class="card">${rows.length ? rows.map(([uid,v]) => {
     const pay = S.users[uid]?.payInfo;
     return `<div class="person"><div class="between">
       <div>${v<0 ? `انت عليك لـ <b>${esc(uname(uid))}</b>` : `<b>${esc(uname(uid))}</b> عليه ليك`}
+      ${S.simplify ? (() => { const P = ledger().pair, direct = r2(P[me()]?.[uid] || 0); if (Math.abs(direct - v) < 0.01) return '';
+        const who = v > 0 ? uid : me(), owes = Object.entries(P[who] || {}).filter(([, x]) => x < -EPS).map(([c, x]) => `${money(-x)} لـ ${esc(uname(c))}`).join(' · ');
+        return `<div class="mut" style="font-size:12px">🔀 متبسّطة — في الأصل ${v > 0 ? esc(uname(uid)) + ' عليه' : 'انت عليك'}: ${owes || 'مفيش'}</div>`; })() : ''}
       ${v<0 && pay ? `<div class="mut" style="font-size:13px">بيانات التحويل: ${esc(pay)} <a href="#" data-act="copyTxt" data-id="${esc(pay)}">نسخ</a></div>`:''}
       ${v<0 ? `<button class="btn sm" style="margin-top:4px" data-act="payNow" data-id="${uid}" data-x="${r2(-v)}">💳 ادفع</button>` : ''}</div>
       <div style="text-align:end"><b class="${v<0?'bad':'ok'}">${money(Math.abs(v))}</b>
@@ -907,6 +913,9 @@ function vAdmin(){
     <p class="mut" style="margin-top:0;font-size:13px">لو شغالة: أي حد يعمل حساب جديد مش هيشوف حاجة لحد ما أدمن يوافق عليه. الموجودين دلوقتي بيتوافق عليهم تلقائي.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.approval ? 'pri' : ''}" data-act="approvalSet" data-x="${S.approval ? '0' : '1'}">${S.approval ? '✓ الموافقة شغالة' : '✕ الموافقة مقفولة'}</button></div>
     ${vPendingList()}
+    <h3 style="margin-top:16px">🔀 تبسيط الحسابات</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">لو شغال: الديون بتتسوّى بأقل عدد تحويلات (ممكن حد يدفع لحد ماطلبش معاه). لو مقفول: كل واحد يدفع للي دفعله فعلًا.</p>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.simplify ? 'pri' : ''}" data-act="simplifySet" data-x="${S.simplify ? '0' : '1'}">${S.simplify ? '✓ التبسيط شغال' : '✕ التبسيط مقفول'}</button></div>
     <h3 style="margin-top:16px">📅 ملخص الأسبوع</h3>
     <p class="mut" style="margin-top:0;font-size:13px">كل خميس (أول ما أدمن يفتح الموقع بعد الضهر): كل واحد يوصله صرف كام في الأسبوع، وللكل رسالة فيها إجمالي المكتب وأكتر صنف و«ملكه» 👑.${S.weekSent ? ` آخر ملخص: ${esc(S.weekSent)}` : ''}</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.weeklyOn ? 'pri' : ''}" data-act="weeklySet" data-x="${S.weeklyOn ? '0' : '1'}">${S.weeklyOn ? '✓ تلقائي شغال' : '✕ التلقائي مقفول'}</button><button class="btn sm" data-act="weeklyNow">ابعته دلوقتي</button></div>
@@ -1293,6 +1302,7 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  simplifySet: (_, x) => setDoc(doc(db,'config','app'), { simplify: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '🔀 التبسيط اشتغل' : 'التبسيط اتقفل — كل واحد يدفع للي دفعله')).catch(e => toast(errMsg(e))),
   adminEdit: id => { S.adminEdit = { ...(S.adminEdit || {}), [id]: !S.adminEdit?.[id] }; render(); },
   bdayWish: uid => pushSend('🎉 كل سنة وانت طيب!', `${uname(me())} بيقولك كل سنة وانت طيب 🎂`, '#home', [uid], 'admin').then(r => toast(r?.sent ? 'وصلته 🎉' : 'اتبعت')).catch(() => toast('اتبعت')),
   bdayOrder: uid => { A.newOrder(todayStr()); setTimeout(() => { const t = document.querySelector('#modal input[name="title"]'); if (t) t.value = '🎂 عيد ميلاد ' + uname(uid);
@@ -1424,7 +1434,7 @@ const A = {
       <div class="row" style="gap:6px;margin-bottom:6px"><button type="button" class="btn sm" onclick="this.form.querySelectorAll('input[name=u]').forEach(c=>c.checked=true)">الكل</button><button type="button" class="btn sm" onclick="this.form.querySelectorAll('input[name=u]').forEach(c=>c.checked=false)">ولا حد</button>${S.lunchMembers?.length ? `<button type="button" class="btn sm" onclick="const L=${esc(JSON.stringify([...new Set([...(S.lunchMembers||[]), ...(S.admins||[])])]))};this.form.querySelectorAll('input[name=u]').forEach(c=>c.checked=L.includes(c.value))">أعضاء الغدا</button>` : ''}</div>
       <div class="chips" style="margin:0 0 6px;max-height:200px;overflow:auto">${Object.values(S.users).filter(u => u.id !== me()).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(u => `<label class="chip" style="flex-direction:row;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" name="u" value="${u.id}" checked style="width:auto;margin:0"> ${esc(u.name)}${Object.values(u.push||{}).some(v => v?.endpoint) ? ' 🔔' : ''}</label>`).join('')}</div>
       <div class="mut" style="font-size:12px;margin-top:-4px">🔔 = مشترك في الإشعارات. الرسالة كمان بتتحفظ في الموقع وتظهر للي اخترتهم أول ما يفتحوا (لمدة أسبوع).</div>
-      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="ann" value="1" style="width:auto"> كمان يتثبت كإعلان فوق الموقع <span class="mut">(الإعلان بيظهر للكل)</span></label>`,
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="ann" value="1" style="width:auto"> كمان يتثبت كإعلان فوق الموقع <span class="mut">(بيظهر للي اخترتهم بس)</span></label>`,
       f => { const title = f.get('title').trim() || '📣 من الإدارة', body = f.get('body').trim(), picked = f.getAll('u');
         if (!picked.length) throw new Error('اختار حد على الأقل');
         const others = Object.keys(S.users).filter(u => u !== me()), uids = picked.length >= others.length ? null : picked;
@@ -1432,7 +1442,7 @@ const A = {
         const msg = { id: Math.random().toString(36).slice(2, 10), title, body, to: uids, by: me(), at: Date.now() };
         updateDoc(doc(db,'config','app'), { inbox: [...(S.inbox || []).filter(m => m.at > Date.now() - 7 * 864e5), msg].slice(-15) }).catch(e => toast(errMsg(e)));
         pushSend(title, body, '#home', [...new Set([...target, me()])], 'admin').then(r => toast(r?.off ? '✅ اتحفظت في الموقع — هتظهر لهم أول ما يفتحوا (إشعارات الأدمن مقفولة)' : r?.none ? '✅ اتحفظت في الموقع — هتظهر لهم أول ما يفتحوا' : r?.error ? '✅ اتحفظت في الموقع · ⚠️ الإشعار ماتبعتش: ' + r.error : `📣 وصل لـ ${r.sent} جهاز + اتحفظت في الموقع`));
-        if (f.get('ann')) return updateDoc(doc(db,'config','app'), { announce:{ text:body, by:me(), at:Date.now() } }); }, 'ابعت'); },
+        if (f.get('ann')) return updateDoc(doc(db,'config','app'), { announce:{ text:body, by:me(), at:Date.now(), to: uids } }); }, 'ابعت'); },
   // ملخص الشهر: إشعار شخصي لكل واحد — صرف كام، كام طلبية، أكتر صنف، ولقب على الماشي
   pushSummary: () => {
     const ms = [...new Set(S.orders.filter(o => o.status === 'closed').map(o => (o.day||'').slice(0,7)))].filter(Boolean).sort().reverse().slice(0, 4);
