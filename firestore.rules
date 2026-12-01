@@ -81,6 +81,8 @@ service cloud.firestore {
         allow create: if isMe(request.resource.data.uid) && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500);
         allow update: if isMe(resource.data.uid) && request.resource.data.uid == resource.data.uid
                       && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500);
+        // الأدمن يعدّل صنف أي حد (من غير ما يغيّر صاحبه)
+        allow update: if isAdmin() && request.resource.data.uid == resource.data.uid && validItem(request.resource.data);
         allow delete: if (isMe(resource.data.uid) && orderOpen(orderId)) || isAdmin();
       }
 
