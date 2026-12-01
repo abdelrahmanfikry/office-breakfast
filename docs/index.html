@@ -324,7 +324,7 @@ function startListeners(){
   });
   L('config', doc(db,'config','app'), d => {
     S.admins = d.exists() ? (d.data().admins || []) : null;
-    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; applyUsers();
+    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
     const an = d.exists() ? (d.data().announce || null) : null, prev = S.announce;
     if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me()) notify('إعلان من الأدمن', an.text, '#home');
     S.announce = an;
@@ -405,6 +405,7 @@ function doRender(){
   const ae = document.activeElement, aid = ae?.id, s1 = ae?.selectionStart, s2 = ae?.selectionEnd;
   const [route, arg] = (location.hash.slice(1) || 'home').split('/');
   if (!S._wkChecked) setTimeout(autoWeekly, 3000);
+  if (!S._bdChecked) setTimeout(autoBday, 4000);
   watchNotes(route === 'order' ? arg : null);
   const V = { members:vMembers, home:vHome, order:()=>vOrder(arg), history:vHistory, money:vMoney, transfers:vTransfers, menus:vMenus, profile:vProfile, report:vReport, lunch:vLunch };
   document.documentElement.classList.toggle('ramadan', !!S.ramadan);
@@ -615,6 +616,20 @@ function autoRemind(){ const mins = +S.remindMin || 0; if (!mins || !PUSH_HOST) 
       if (to.length) pushSend('لسه ماطلبتش! ⏰', `«${o.title}» هتتقفل ${o.deadline} — فاضل ${mins} دقيقة`, '#order/' + o.id, [...to, ...(to.includes(me()) ? [] : [])], 'remind');
     }).catch(() => {}); } }
 setInterval(() => { try { if (S.loaded?.orders) autoRemind(); } catch (e) { console.warn(e); } }, 60e3);
+// 🎂 أعياد الميلاد: كارت في الرئيسية يومها، وإشعار للكل قبلها بيوم (أدمن واحد بيبعته)
+const mmdd = d => String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+const bdays = d => Object.values(S.users).filter(u => u.bday === mmdd(d) && !u.banned);
+function vBday(){ const today = bdays(new Date()); const tm = new Date(); tm.setDate(tm.getDate() + 1); const tom = bdays(tm);
+  if (!today.length && !tom.length) return '';
+  return `${today.map(u => `<div class="card" style="margin-top:10px;text-align:center;background:linear-gradient(135deg,var(--pri2),transparent)">
+      <div style="font-size:34px">🎂🎉🎈</div><b style="font-size:17px">${u.id === me() ? 'كل سنة وانت طيب يا ' + esc(u.name) + '! 🥳' : 'النهارده عيد ميلاد ' + esc(u.name) + '!'}</b>
+      ${u.id === me() ? '' : `<div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm pri" data-act="bdayOrder" data-id="${u.id}">🎁 اعملوله عزومة</button><button class="btn sm" data-act="bdayWish" data-id="${u.id}">🎉 قوله كل سنة وانت طيب</button></div>`}</div>`).join('')}
+    ${tom.filter(u => u.id !== me()).map(u => `<div class="mut" style="text-align:center;font-size:13px;margin-top:8px">🎂 بكرة عيد ميلاد <b>${esc(u.name)}</b> — حضّروا نفسكم 😉</div>`).join('')}`; }
+function autoBday(){ if (S._bdChecked || !isAdmin() || !PUSH_HOST) return; S._bdChecked = true;
+  const tm = new Date(); tm.setDate(tm.getDate() + 1); const key = ymd(tm); if ((S.bdaySent || '') === key) return;
+  const list = bdays(tm); if (!list.length) return;
+  updateDoc(doc(db,'config','app'), { bdaySent: key }).then(() => { for (const u of list)
+    pushSend('🎂 بكرة عيد ميلاد ' + uname(u.id), 'متقولوش 🤫 — ممكن تعملوله عزومة أو مفاجأة', '#home', Object.keys(S.users).filter(x => x !== u.id), 'announce'); }).catch(() => {}); }
 function autoWeekly(){ if (S._wkChecked || !isAdmin() || !S.weeklyOn || !PUSH_HOST) return; S._wkChecked = true;
   const a = weekAnchor(), now = new Date(); if (now.getDay() === 4 && now.getHours() < 12) return;
   if (S.weekSent === ymd(a)) return; sendWeekly(false).catch(e => console.warn(e)); }
@@ -651,6 +666,7 @@ function vHome(){
   ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
   <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm pri" data-act="goingDown">🙋 أنا نازل — حد عاوز حاجة؟</button><button class="btn sm ${isAway(me()) ? 'pri' : ''}" data-act="awayToggle">${isAway(me()) ? '🏖️ انت مش موجود النهارده — اضغط لو رجعت' : '🏖️ مش موجود النهارده'}</button></div>
   ${vJar()}
+  ${vBday()}
   ${isAdmin() && (S.pending||[]).length ? `<a href="#members" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
   ${pend.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px"><span class="pill warn">${pend.length}</span> تحويل محتاج تأكيدك إنه وصلك</a>`:''}
   ${caught.length?`<a href="#transfers" class="card" style="display:block;margin-top:10px;border-color:var(--bad)"><span class="pill cancelled">${esc(thiefLine(caught[0].id))}</span> ${esc(uname(caught[0].toUid))} بيقول التحويل بتاعك (${money(caught[0].amount)}) موصلش</a>`:''}
@@ -701,7 +717,7 @@ function vOrder(id){
       <div class="between"><b>${esc(uname(p.uid))}${p.uid===me()?' (انت)':''}${race(p.uid)}</b><b>${money(p.total)}</b></div>
       ${p.items.map(it => `<div class="it"><span class="n">${r2(it.qty)} × ${esc(it.name)}${it.note?` <span class="note">— ${esc(it.note)}</span>`:''}${(it.share||[]).length ? ` <span class="note">🍗 ÷${it.share.length + 1} مع ${it.share.map(u => esc(uname(u))).join('، ')}</span>` : ''}</span>
         <span class="p mut">${money((it.qty*it.price) / ((it.share||[]).length + 1))}</span>
-        ${open && it.uid===me() ? `<button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|-1" title="قلّل">−</button><button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|1" title="زوّد">+</button><button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}">تعديل</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}">حذف</button>`: isAdmin() && it.uid !== me() ? `<button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}" title="حذف (أدمن)">🗑️</button>` : ''}</div>`).join('')}
+        ${open && it.uid===me() ? `<button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|-1" title="قلّل">−</button><button class="btn sm" data-act="qty" data-id="${o.id}" data-x="${it.id}|1" title="زوّد">+</button><button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}">تعديل</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}">حذف</button>`: isAdmin() && S.adminEdit?.[o.id] && it.uid !== me() ? `<button class="btn sm" data-act="editItem" data-id="${o.id}" data-x="${it.id}" title="تعديل (أدمن)">✏️</button><button class="btn sm dan" data-act="delItem" data-id="${o.id}" data-x="${it.id}" title="حذف (أدمن)">🗑️</button>` : ''}</div>`).join('')}
       ${(p.shared||[]).map(x => `<div class="it"><span class="n">🍗 نصيبه من ${esc(x.it.name)} <span class="note">(مع ${esc(uname(x.it.uid))})</span></span><span class="p mut">${money(x.part)}</span></div>`).join('')}
       ${c.share ? `<div class="it mut"><span class="n">نصيبه من التوصيل/الخدمة</span><span class="p">${money(c.share)}</span></div>` : ''}
       ${o.status==='closed' && p.uid!==o.payerUid ? `<div class="mut" style="font-size:13px">عليه لـ ${esc(uname(o.payerUid))}: <b class="bad">${money(p.total)}</b></div>` : ''}
@@ -729,7 +745,7 @@ function vOrder(id){
       <button class="btn" data-act="editOrder" data-id="${o.id}">تعديل</button>
       ${o.status!=='cancelled' ? `<button class="btn dan" data-act="setStatus" data-id="${o.id}" data-x="cancelled">إلغاء</button>`:''}
       <button class="btn ${o.treat ? 'pri' : ''}" data-act="treatToggle" data-id="${o.id}">${o.treat ? '🎁 عزومة ✓ (اضغط تلغيها)' : '🎁 خليها عزومة'}</button>
-      ${isAdmin() ? `<button class="btn dan" data-act="delOrderAdmin" data-id="${o.id}">🗑️ امسح الطلبية</button>` : ''}
+      ${isAdmin() ? `<button class="btn ${S.adminEdit?.[o.id] ? 'pri' : ''}" data-act="adminEdit" data-id="${o.id}">${S.adminEdit?.[o.id] ? '✓ خلّصت تعديل' : '✏️ تعديل أصناف الناس'}</button><button class="btn dan" data-act="delOrderAdmin" data-id="${o.id}">🗑️ امسح الطلبية</button>` : ''}
     </div>` : ''}
     <div class="row" style="margin-top:12px"><button class="btn pri" data-act="copySum" data-id="${o.id}">انسخ الطلبية كلها</button>
       ${waNum(o) ? `<a class="btn" style="background:#25d366;border-color:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/${waNum(o)}?text=${encodeURIComponent(restText(o))}">ابعتها للمطعم واتساب</a>` : `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(summaryText(o))}">ابعت واتساب</a>`}</div>
@@ -862,6 +878,7 @@ function vProfile(){
     <form id="profForm">
       <label>الاسم<input name="name" required value="${esc(u.name||'')}"></label>
       <label>بيانات التحويل ليك (انستاباي / محفظة / IBAN) — بتظهر للي عليه فلوس ليك<input name="payInfo" placeholder="مثلًا لينك انستاباي: https://ipn.eg/S/..." value="${esc(u.payInfo||'')}"><small class="mut">💡 لو حطيت <b>لينك انستاباي</b>، زرار «💳 ادفع» هيفتح انستاباي على طول والمبلغ منسوخ.</small></label>
+      <label>🎂 عيد ميلادك (اليوم والشهر بس — السنة مش بتتحفظ)<input name="bday" type="date" value="${u.bday ? '2000-' + esc(u.bday) : ''}"></label>
       <button class="btn pri" type="submit">حفظ</button>
     </form></div>
   ${vApp()}
@@ -932,7 +949,8 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); const f = new FormData(e.target);
   try{
     const name = f.get('name').trim();
-    await setDoc(doc(db,'users',me()), { name, email:S.me.email, payInfo:f.get('payInfo').trim() }, { merge:true });
+    const bd = (f.get('bday') || '').slice(5);
+    await setDoc(doc(db,'users',me()), { name, email:S.me.email, payInfo:f.get('payInfo').trim(), bday: /^\d\d-\d\d$/.test(bd) ? bd : deleteField() }, { merge:true });
     await updateProfile(S.me, { displayName:name }); toast('اتحفظ');
   }catch(err){ toast(errMsg(err)); }
 });
@@ -1275,6 +1293,10 @@ const A = {
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  adminEdit: id => { S.adminEdit = { ...(S.adminEdit || {}), [id]: !S.adminEdit?.[id] }; render(); },
+  bdayWish: uid => pushSend('🎉 كل سنة وانت طيب!', `${uname(me())} بيقولك كل سنة وانت طيب 🎂`, '#home', [uid], 'admin').then(r => toast(r?.sent ? 'وصلته 🎉' : 'اتبعت')).catch(() => toast('اتبعت')),
+  bdayOrder: uid => { A.newOrder(todayStr()); setTimeout(() => { const t = document.querySelector('#modal input[name="title"]'); if (t) t.value = '🎂 عيد ميلاد ' + uname(uid);
+    const n = document.querySelector('#modal [name="note"]'); if (n) n.value = 'عزومة عيد ميلاد ' + uname(uid) + ' 🎉 — متقولوش'; toast('بعد ما تفتحها دوس «🎁 خليها عزومة»'); }, 100); },
   treatToggle: id => { const o = S.orders.find(x => x.id === id); if (!o) return;
     if (!o.treat && !confirm(`تخليها عزومة؟ ${uname(o.payerUid) || 'اللي بيدفع'} هيدفع الطلبية كلها ومحدش هيبقى عليه حاجة.`)) return;
     return updateDoc(doc(db,'orders',id), { treat: !o.treat }).then(() => toast(o.treat ? 'رجعت طلبية عادية' : '🎁 بقت عزومة')).catch(e => toast(errMsg(e))); },
