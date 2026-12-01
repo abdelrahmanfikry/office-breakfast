@@ -233,29 +233,36 @@ function orderCalc(o){
   return { its, parts, fee, share, subtotal, total: subtotal + fee };
 }
 // pair[a][b] موجب = b عليه لـ a
-function ledger(){
+function ledger(log){
   const net = {}, pair = {};
+  let lb = null; // وصف السطر الحالي — للتفاصيل بس
   const add = (cr, dr, amt) => {
     if (!cr || !dr || cr === dr || !amt) return;
+    if (log) log.push({ cr, dr, amt, lb });
     net[cr] = (net[cr]||0) + amt; net[dr] = (net[dr]||0) - amt;
     (pair[cr] ??= {})[dr] = (pair[cr][dr]||0) + amt;
     (pair[dr] ??= {})[cr] = (pair[dr][cr]||0) - amt;
   };
   for (const o of S.orders){
     if (o.status !== 'closed' || !o.payerUid || o.treat) continue; // 🎁 عزومة: محدش عليه حاجة
+    lb = { k:'o'+o.id, ic:'🍽️', t: o.restaurantName || o.title || 'طلبية', at: tsOf(o.createdAt) || Date.parse(o.day) || 0, o };
     for (const p of orderCalc(o).parts) add(o.payerUid, p.uid, Math.max(0, p.total));
   }
-  for (const t of S.transfers) if (t.confirmed) trAdd(add, t);
+  for (const t of S.transfers) if (t.confirmed){ lb = { k:'t'+t.id, ic:'💸', t:'تحويل', at: tsOf(t.createdAt), tr: t }; trAdd(add, t); }
+  lb = { k:'cash', ic:'💵', t:'دفع كاش سجّله الأدمن', at:0 };
   for (const c of (S.cash || [])) add(c.fromUid, c.toUid, +c.amount || 0); // دفع كاش سجّله الأدمن
   // كارت العفو: اللي استخدمه عليه الغرامة لأمين صندوق الفطار
+  lb = { k:'pardon', ic:'🎫', t:'غرامة كارت العفو', at:0 };
   for (const u of Object.values(S.users || {})) for (const p of (u.pardons || [])) if (p.at > (S.resetAt || 0) && +p.fee > 0) add(p.to, u.id, Math.min(100, +p.fee));
   for (const p of (S.jarPay || [])){
+    lb = { k:'jar'+(p.at||0), ic:'🐷', t:'الحصالة', at: p.at || 0 };
     if (p.oid){ // الحصالة دفعت طلبية: اللي معاه الفكة يدّيها للي دفع الطلبية، واللي اتغطّى نصيبه مايدفعش الجزء ده
       for (const [holder, amt] of Object.entries(p.holders || {})) add(p.payer, holder, +amt || 0);
       for (const [u, amt] of Object.entries(p.covered || {})) add(u, p.payer, +amt || 0);
     } else for (const [holder, amt] of Object.entries(p.holders || {})) add(p.winner, holder, +amt || 0); // الحصالة: اللي معاه الفكة عليه للكسبان
   }
   // الأرصدة المرحّلة من البيانات القديمة اللي اتمسحت
+  lb = { k:'carry', ic:'📦', t:'رصيد قديم (من قبل تنظيف السجلات)', at:0 };
   for (const [k, v] of Object.entries(S.carry)){ const [a, b] = k.split('_'); if (v > 0) add(a, b, v); else if (v < 0) add(b, a, -v); }
   return { net, pair };
 }
@@ -821,8 +828,9 @@ function vMoney(){
     </div></div>`; }).join('') : '<div class="empty">حسابك صافي مع الكل</div>'}</div>
   ${pendOut.length ? `<p class="mut" style="font-size:13px">عندك ${pendOut.length} تحويل مستني تأكيد — مش محسوب في الأرقام لحد ما يتأكد.</p>`:''}
   <h2>رصيد الكل</h2>
+  <p class="mut" style="font-size:12px;margin:-6px 0 8px">👆 اضغط على أي اسم تشوف الرقم جه منين.</p>
   <div class="card"><table><tr><th>الاسم</th><th class="num">الرصيد</th></tr>
-  ${others.map(u => { let v = r2(net[u.id]||0); if (Math.abs(v) < EPS) v = 0; return `<tr><td>${esc(u.name)}${u.id===me()?' (انت)':''}</td><td class="num ${v>0?'ok':v<0?'bad':'mut'}">${v>0?'ليه ':v<0?'عليه ':''}${money(Math.abs(v))}</td></tr>`; }).join('')}
+  ${others.map(u => { let v = r2(net[u.id]||0); if (Math.abs(v) < EPS) v = 0; return `<tr data-act="balInfo" data-id="${u.id}" style="cursor:pointer"><td>${esc(u.name)}${u.id===me()?' (انت)':''} <span class="mut" style="font-size:12px">›</span></td><td class="num ${v>0?'ok':v<0?'bad':'mut'}">${v>0?'ليه ':v<0?'عليه ':''}${money(Math.abs(v))}</td></tr>`; }).join('')}
   </table><p class="mut" style="font-size:12px;margin-bottom:0">بيتحسب من الطلبيات المقفولة بس + التحويلات المتأكدة.</p></div>
   <button class="btn pri fab" data-act="newTransfer">+ تحويل</button>`;
 }
@@ -1001,6 +1009,43 @@ const isGirl = u => S.girlsJoke && (S.girls || []).includes(u);
 const girlLine = () => pick([...GIRL_LINES, ...(S.girlLines || [])]);
 const W = { oid:null, all:[], ex:new Set(), rot:0, spinning:false, obj:0 };
 const wActive = () => W.all.filter(u => !W.ex.has(u) && !pardoned(u, W.oid));
+// تفاصيل رصيد شخص: مع مين + جه منين
+function balInfo(uid){
+  const log = [], { net, pair } = ledger(log), nm = x => esc(uname(x) || '؟');
+  const v = r2(net[uid] || 0), G = new Map();
+  for (const e of log){
+    if (e.cr !== uid && e.dr !== uid) continue;
+    const k = e.lb?.k || 'x', g = G.get(k) || { lb: e.lb || { ic:'•', t:'أخرى', at:0 }, sum:0, rows:[] };
+    const amt = e.cr === uid ? e.amt : -e.amt; g.sum += amt; g.rows.push({ other: e.cr === uid ? e.dr : e.cr, amt }); G.set(k, g);
+  }
+  const groups = [...G.values()].filter(g => Math.abs(g.sum) >= 0.005).sort((a, b) => b.lb.at - a.lb.at);
+  const amtTag = x => `<b class="${x > 0 ? 'ok' : 'bad'}" style="white-space:nowrap">${x > 0 ? '+' : '−'}${money(Math.abs(x))}</b>`;
+  const day = at => at ? new Date(at).toLocaleDateString('ar-EG', { weekday:'short', day:'numeric', month:'short' }) : '';
+  const with_ = Object.entries(pair[uid] || {}).filter(([, x]) => Math.abs(x) > EPS).sort((a, b) => a[1] - b[1]);
+  const detail = g => {
+    const o = g.lb.o, tr = g.lb.tr;
+    if (o){
+      if (o.payerUid === uid) return `هو اللي دفع الطلبية — الناس عليهم له: ${g.rows.map(r => `${nm(r.other)} ${money(r.amt)}`).join(' · ')}`;
+      const c = orderCalc(o), p = c.parts.find(x => x.uid === uid);
+      const its = p ? [...p.items.map(it => `${esc(it.name)}${+it.qty > 1 ? ' ×' + it.qty : ''}`), ...p.shared.map(s => `${esc(s.it.name)} (شِرك)`)].join('، ') : '';
+      return `دفعها ${nm(o.payerUid)}${its ? ` · طلب: ${its}` : ''}${c.share > 0.004 ? ` · + خدمة ${money(c.share)}` : ''}`;
+    }
+    if (tr) return g.rows.map(r => r.amt > 0 ? `حوّل لـ ${nm(r.other)}` : `استلم من ${nm(r.other)}`).join(' · ') + (tr.note ? ` · «${esc(tr.note)}»` : '');
+    return g.rows.map(r => `${r.amt > 0 ? 'له عند' : 'عليه لـ'} ${nm(r.other)} ${money(Math.abs(r.amt))}`).join(' · ');
+  };
+  sheet(`${nm(uid)} — ${Math.abs(v) < EPS ? 'صافي ✅' : (v > 0 ? 'ليه ' : 'عليه ') + money(Math.abs(v))}`, `
+    <div class="card" style="margin:0 0 12px">
+      <b style="font-size:14px">مع مين؟</b>
+      ${with_.length ? with_.map(([o, x]) => `<div class="between" style="padding:6px 0;border-bottom:1px dashed var(--line)"><span>${x < 0 ? `عليه لـ <b>${nm(o)}</b>` : `<b>${nm(o)}</b> عليه له`}</span><b class="${x < 0 ? 'bad' : 'ok'}">${money(Math.abs(x))}</b></div>`).join('') : '<div class="mut" style="font-size:13px;margin-top:4px">حسابه صافي مع الكل 👌</div>'}
+    </div>
+    <b style="font-size:14px">جه منين؟</b>
+    <div class="mut" style="font-size:12px;margin:2px 0 8px">الأخضر زوّد اللي ليه (دفع أو حوّل) · الأحمر زوّد اللي عليه (طلب)</div>
+    ${groups.length ? groups.map(g => `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
+      <div class="between"><span>${g.lb.ic} <b>${esc(g.lb.t)}</b> <span class="mut" style="font-size:12px">${day(g.lb.at)}</span></span>${amtTag(g.sum)}</div>
+      <div class="mut" style="font-size:12px;margin-top:2px">${detail(g)}</div></div>`).join('') : '<div class="mut">مفيش حركات محسوبة.</div>'}
+    <div class="between" style="padding-top:10px"><b>الصافي</b><b class="${v > 0 ? 'ok' : v < 0 ? 'bad' : 'mut'}">${Math.abs(v) < EPS ? '0' : (v > 0 ? 'ليه ' : 'عليه ') + money(Math.abs(v))}</b></div>
+    <p class="mut" style="font-size:11px;margin:6px 0 0">بيتحسب من الطلبيات المقفولة + التحويلات المتأكدة بس.</p>`);
+}
 function sheet(title, body){
   const m = $('#modal');
   m.innerHTML = `<div class="sheet"><div class="mh"><b>${title}</b><button class="x" type="button" data-close>✕</button></div>${body}</div>`;
@@ -1300,6 +1345,7 @@ const A = {
       f => { const cNamed = [], cBan = [];
         for (const [k, v] of f.entries()) if (k.startsWith('u_')) { if (v === 'named') cNamed.push(k.slice(2)); if (v === 'ban') cBan.push(k.slice(2)); }
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
+  balInfo: id => balInfo(id),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
   simplifySet: (_, x) => setDoc(doc(db,'config','app'), { simplify: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '🔀 التبسيط اشتغل' : 'التبسيط اتقفل — كل واحد يدفع للي دفعله')).catch(e => toast(errMsg(e))),
