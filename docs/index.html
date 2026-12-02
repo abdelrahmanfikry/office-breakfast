@@ -333,7 +333,7 @@ function startListeners(){
   });
   L('config', doc(db,'config','app'), d => {
     S.admins = d.exists() ? (d.data().admins || []) : null;
-    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
+    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.freeItems = !d.exists() || d.data().freeItems !== false; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
     const an = d.exists() ? (d.data().announce || null) : null, prev = S.announce;
     if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me() && (!Array.isArray(an.to) || an.to.includes(me()))) notify('إعلان من الأدمن', an.text, '#home');
     S.announce = an;
@@ -921,6 +921,9 @@ function vAdmin(){
     <p class="mut" style="margin-top:0;font-size:13px">لو شغالة: أي حد يعمل حساب جديد مش هيشوف حاجة لحد ما أدمن يوافق عليه. الموجودين دلوقتي بيتوافق عليهم تلقائي.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.approval ? 'pri' : ''}" data-act="approvalSet" data-x="${S.approval ? '0' : '1'}">${S.approval ? '✓ الموافقة شغالة' : '✕ الموافقة مقفولة'}</button></div>
     ${vPendingList()}
+    <h3 style="margin-top:16px">✍️ كتابة الأصناف بإيد</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">لو مفتوحة: أي حد يكتب صنف مش في المنيو ويحط سعره. لو مقفولة: الناس تختار من المنيو بس وبسعره (الأدمن بس يكتب بإيد، والطلبية من مكان مالوش منيو تفضل حرة).</p>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.freeItems ? '' : 'pri'}" data-act="freeItemsSet" data-x="${S.freeItems ? '0' : '1'}">${S.freeItems ? '✍️ مفتوحة — اضغط تقفلها' : '🔒 مقفولة — المنيو بس (اضغط تفتحها)'}</button></div>
     <h3 style="margin-top:16px">🔀 تبسيط الحسابات</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو شغال: الديون بتتسوّى بأقل عدد تحويلات (ممكن حد يدفع لحد ماطلبش معاه). لو مقفول: كل واحد يدفع للي دفعله فعلًا.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.simplify ? 'pri' : ''}" data-act="simplifySet" data-x="${S.simplify ? '0' : '1'}">${S.simplify ? '✓ التبسيط شغال' : '✕ التبسيط مقفول'}</button></div>
@@ -1157,14 +1160,23 @@ function readOrderForm(f){
   return { title:f.get('title').trim(), day:f.get('day') || todayStr(), restaurantId:rid || '', restaurantName: r ? r.name : f.get('restaurantName').trim(),
            payerUid:f.get('payerUid'), fee:+f.get('fee') || 0, deadline:f.get('deadline') || '', note:f.get('note').trim() };
 }
+// الكتابة الحرة مقفولة (إعداد أدمن): غير الأدمن يختار من المنيو بس
+const itemsLocked = o => !S.freeItems && !isAdmin() && quickList(o).length > 0;
+function checkMenuItem(o, name, price){
+  if (!itemsLocked(o)) return price;
+  const m = quickList(o).find(x => x.name === name);
+  if (!m) throw new Error('اختار صنف من المنيو 👆 — الأدمن قافل كتابة الأصناف بإيد');
+  return +m.price || price;
+}
 function itemForm(o, it = {}){
-  const list = quickList(o);
+  const list = quickList(o), lk = itemsLocked(o);
   const chips = list.length ? `<div class="mut" style="font-size:13px;margin-bottom:4px">اختار صنف:</div><div class="chips">${list.map(m=>`<button type="button" class="chip" data-act="pickItem" data-id="${esc(m.name)}" data-x="${m.price}">${esc(m.name)}${m.price?` <small>${money(m.price)}</small>`:''}${m.tag||''}</button>`).join('')}</div>` : '';
   const hasPrev = !it.id && lastMyItems(o).length;
   return `${chips}
-  <label>الصنف<input id="f_name" name="name" required value="${esc(it.name || '')}"></label>
+  ${lk ? '<div class="mut" style="font-size:12px;margin:-2px 0 6px">🔒 اختار من المنيو — كتابة الأصناف بإيد مقفولة.</div>' : ''}
+  <label>الصنف<input id="f_name" name="name" required value="${esc(it.name || '')}" ${lk ? 'readonly placeholder="اختار صنف من فوق 👆" style="background:var(--bg)"' : ''}></label>
   <div class="row2"><label>العدد<input name="qty" type="number" min="0.1" step="any" required value="${it.qty || 1}"></label>
-  <label>سعر الواحدة<input id="f_price" name="price" type="number" min="0" step="any" required value="${it.price ?? ''}"></label></div>
+  <label>سعر الواحدة<input id="f_price" name="price" type="number" min="0" step="any" required value="${it.price ?? ''}" ${lk && +it.price ? 'readonly style="background:var(--bg)"' : ''}></label></div>
   <label>ملاحظة<input name="note" placeholder="مثلاً: من غير بصل" value="${esc(it.note || '')}"></label>
   <details ${(it.share||[]).length ? 'open' : ''} style="margin-bottom:10px"><summary style="cursor:pointer">🍗 مقسوم مع حد؟ ${(it.share||[]).length ? `(${it.share.length})` : ''}</summary>
     <div class="chips" style="margin-top:6px">${Object.values(S.users).filter(u => u.id !== (it.uid || me())).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar')).map(u => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="share" value="${u.id}" style="width:auto;margin:0 0 0 4px" ${(it.share||[]).includes(u.id) ? 'checked' : ''}>${esc(u.name)}</label>`).join('')}</div>
@@ -1348,6 +1360,7 @@ const A = {
   balInfo: id => balInfo(id),
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  freeItemsSet: (_, x) => setDoc(doc(db,'config','app'), { freeItems: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '✍️ الكتابة بإيد اتفتحت' : '🔒 الأصناف من المنيو بس')).catch(e => toast(errMsg(e))),
   simplifySet: (_, x) => setDoc(doc(db,'config','app'), { simplify: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '🔀 التبسيط اشتغل' : 'التبسيط اتقفل — كل واحد يدفع للي دفعله')).catch(e => toast(errMsg(e))),
   adminEdit: id => { S.adminEdit = { ...(S.adminEdit || {}), [id]: !S.adminEdit?.[id] }; render(); },
   bdayWish: uid => pushSend('🎉 كل سنة وانت طيب!', `${uname(me())} بيقولك كل سنة وانت طيب 🎂`, '#home', [uid], 'admin').then(r => toast(r?.sent ? 'وصلته 🎉' : 'اتبعت')).catch(() => toast('اتبعت')),
@@ -1585,9 +1598,9 @@ const A = {
 
   addItem: id => { const o = S.orders.find(x=>x.id===id); modal('أضف طلبك', itemForm(o), f => addItemFromForm(o, f), 'أضف'); },
   editItem: (oid, iid) => { const o = S.orders.find(x=>x.id===oid), it = (S.items[oid]||[]).find(x=>x.id===iid);
-    modal('تعديل الصنف', itemForm(o, it), f => updW('i', doc(db,'orders',oid,'items',iid), { name:f.get('name').trim(), qty:+f.get('qty'), price:+f.get('price'), note:f.get('note').trim(), share: f.getAll('share').filter(Boolean).slice(0, 10) })); },
+    modal('تعديل الصنف', itemForm(o, it), f => updW('i', doc(db,'orders',oid,'items',iid), { name:f.get('name').trim(), qty:+f.get('qty'), price:checkMenuItem(o, f.get('name').trim(), +f.get('price')), note:f.get('note').trim(), share: f.getAll('share').filter(Boolean).slice(0, 10) })); },
   delItem: async (oid, iid) => { if (confirm('تحذف الصنف ده؟')) await deleteDoc(doc(db,'orders',oid,'items',iid)); },
-  pickItem: (name, price) => { $('#f_name').value = name; if (+price) $('#f_price').value = price; else $('#f_price').focus(); },
+  pickItem: (name, price) => { $('#f_name').value = name; const fp = $('#f_price'); if ($('#f_name').readOnly){ fp.readOnly = !!+price; fp.style.background = +price ? 'var(--bg)' : ''; } if (+price) fp.value = price; else { fp.value = ''; fp.focus(); } },
   quick: async (oid, name) => {
     const o = S.orders.find(x=>x.id===oid); if (!o || o.status!=='open') return;
     const mine = (S.items[oid]||[]).find(i => i.uid===me() && i.name===name && !i.note);
@@ -1675,7 +1688,7 @@ function readPriceRows(f){
 }
 // إضافة صنف من الفورم + حفظ سعره لو كان ناقص أو اتغيّر (علشان يتكتب مرة واحدة)
 async function addItemFromForm(o, f){
-  const name = f.get('name').trim(), price = +f.get('price');
+  const name = f.get('name').trim(), price = checkMenuItem(o, name, +f.get('price'));
   const share = f.getAll('share').filter(Boolean).slice(0, 10);
   await addW('i', collection(db,'orders',o.id,'items'), { uid:me(), orderId:o.id, name, qty:+f.get('qty'), price, note:f.get('note').trim(), ...(share.length ? { share } : {}), createdAt:serverTimestamp() });
   await savePrice(o, name, price).catch(()=>{});
