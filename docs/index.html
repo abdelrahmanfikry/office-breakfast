@@ -811,6 +811,7 @@ function vMoney(){
   const pendOut = S.transfers.filter(t => t.fromUid===me() && !t.confirmed);
   const others = Object.values(S.users).sort((a,b)=>(net[a.id]||0)-(net[b.id]||0));
   return `<a href="#report" class="card" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>تقرير الشهر</b><span class="mut">مين صرف كام، وألقاب الشهر ←</span></a>
+  <button class="btn" style="width:100%;margin-top:10px;padding:11px" data-act="splitExp">🥜 اشتريت حاجة للناس؟ قسّمها عليهم</button>
   <h2>حسابي مع الناس</h2>
   <p class="mut" style="font-size:12px;margin:-6px 0 8px">${S.simplify ? '🔀 الحسابات متبسّطة بأقل عدد تحويلات — ممكن تدفع لحد غير اللي طلبت معاه، وتحت كل سطر مكتوب الأصل.' : 'كل واحد بيدفع للي دفعله فعلًا.'}</p>
   <div class="card">${rows.length ? rows.map(([uid,v]) => {
@@ -1358,6 +1359,34 @@ const A = {
         for (const [k, v] of f.entries()) if (k.startsWith('u_')) { if (v === 'named') cNamed.push(k.slice(2)); if (v === 'ban') cBan.push(k.slice(2)); }
         return setDoc(doc(db,'config','app'), { cOpen: f.get('open') === 'on', cNamed, cBan }, { merge:true }).then(() => toast('اتحفظ ✅')).catch(e => toast(errMsg(e))); }),
   balInfo: id => balInfo(id),
+  splitExp: () => {
+    const ppl = Object.values(S.users).filter(u => u.id !== me() && !u.banned).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+    modal('🥜 مصروف يتقسم', `<p class="mut" style="margin-top:0;font-size:13px">انت دفعت، والمبلغ بيتقسم بالتساوي عليك وعلى اللي تختارهم — وكل واحد يتسجّل عليه نصيبه لك على طول.</p>
+      <div class="chips" style="margin-bottom:6px">${[['لب','🥜'], ['مية','💧'], ['شاي وسكر','☕'], ['مناديل','🧻'], ['حلويات','🍬']].map(([x, e]) => `<button type="button" class="chip" data-x="${x}" onclick="document.getElementById('se_n').value=this.dataset.x">${e} ${x}</button>`).join('')}</div>
+      <label>اشتريت إيه؟<input id="se_n" name="name" required maxlength="40" placeholder="مثلاً: لب"></label>
+      <label>دفعت كام كلهم؟<input id="se_a" name="amt" type="number" min="1" max="2000" step="any" required></label>
+      <div class="between" style="margin:4px 0"><b style="font-size:14px">مين معاك؟</b><a href="#" id="se_all" style="font-size:13px">اختار الكل / شيل الكل</a></div>
+      <div class="chips" id="se_p">${ppl.map(u => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="p" value="${u.id}" checked style="width:auto;margin:0 0 0 4px">${esc(u.name)}</label>`).join('')}</div>
+      <div id="se_r" class="card" style="margin:10px 0 0;text-align:center;font-weight:700">—</div>`, async f => {
+      const name = f.get('name').trim(), amt = r2(+f.get('amt')), who = [...new Set(f.getAll('p'))].filter(u => S.users[u] && u !== me());
+      if (!name || !(amt > 0)) throw new Error('اكتب الحاجة والمبلغ');
+      if (!who.length) throw new Error('اختار حد واحد على الأقل');
+      const per = amt / (who.length + 1);
+      const ref = await addW('o', collection(db,'orders'), { title: '🥜 ' + name, day: todayStr(), restaurantId:'', restaurantName:'', payerUid: me(), fee: 0, deadline:'', note:'مصروف اتقسم', status:'open', splitExp: true, createdBy: me(), createdAt: serverTimestamp() });
+      // الصنف الواحد يتقسم على 10 بالكتير (القواعد) — فبنقسمهم مجموعات، ونصيب الدافع نفسه مش بيتحسب عليه
+      for (let i = 0; i < who.length; i += 10){ const g = who.slice(i, i + 10);
+        if (i) await new Promise(r => setTimeout(r, 700));
+        await addW('i', collection(db,'orders',ref.id,'items'), { uid: me(), orderId: ref.id, name, qty: 1, price: r2(per * (g.length + 1)), note:'', share: g, createdAt: serverTimestamp() }); }
+      await updateDoc(doc(db,'orders',ref.id), { status:'closed', closedAt: serverTimestamp() });
+      pushSend('🥜 ' + name, `${uname(me())} اشترى ${name} للناس — نصيبك ${money(per)}، ادفعهم لـ ${uname(me())}`, '#money', who, 'closed');
+      toast(`✅ اتقسم: على كل واحد ${money(per)}`);
+    }, 'قسّم');
+    setTimeout(() => { const f = $('#mf'); if (!f) return;
+      const upd = () => { const a = +$('#se_a').value || 0, n = f.querySelectorAll('input[name=p]:checked').length + 1; $('#se_r').textContent = a > 0 ? `${n} أشخاص (انت معاهم) — على كل واحد ${money(a / n)}` : `${n} أشخاص (انت معاهم)`; };
+      f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
+      $('#se_all').onclick = e => { e.preventDefault(); const bs = [...f.querySelectorAll('input[name=p]')], on = bs.some(b => !b.checked); bs.forEach(b => b.checked = on); upd(); };
+    }, 30);
+  },
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
   freeItemsSet: (_, x) => setDoc(doc(db,'config','app'), { freeItems: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '✍️ الكتابة بإيد اتفتحت' : '🔒 الأصناف من المنيو بس')).catch(e => toast(errMsg(e))),
