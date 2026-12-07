@@ -54,7 +54,8 @@ async function sendOne(sub, payload, env) {
 }
 
 // التحقق من اللي باعت: توكن Firebase (تسجيل الدخول) — مفيش حد من برّه يقدر يبعت
-const PROJECTS = ['office-breakfast-c9338', 'fetar-offices'];
+// sakan-home = تطبيق «سكن» (abdelrahmanfikry.github.io/sakan-) — بيستخدم نفس الـWorker للإشعارات
+const PROJECTS = ['office-breakfast-c9338', 'fetar-offices', 'sakan-home'];
 let JWKS = null, JWKS_AT = 0;
 async function verifyToken(tok) {
   try {
