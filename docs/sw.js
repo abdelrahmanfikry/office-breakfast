@@ -1,6 +1,6 @@
 // فطار المكتب — Service Worker: يخلّي الموقع يتسطّب ويفتح من غير نت
 // زوّد رقم النسخة مع أي تعديل في الملفات علشان الكاش القديم يتمسح
-const VER = 'ob-v65';
+const VER = 'ob-v66';
 const SHELL = ['./', './index.html', './icon.png', './icon-192.png', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {

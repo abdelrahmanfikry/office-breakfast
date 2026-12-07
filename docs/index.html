@@ -248,7 +248,7 @@ function ledger(log){
     lb = { k:'o'+o.id, ic:'🍽️', t: o.restaurantName || o.title || 'طلبية', at: tsOf(o.createdAt) || Date.parse(o.day) || 0, o };
     for (const p of orderCalc(o).parts) add(o.payerUid, p.uid, Math.max(0, p.total));
   }
-  for (const t of S.transfers) if (t.confirmed){ lb = { k:'t'+t.id, ic:'💸', t:'تحويل', at: tsOf(t.createdAt), tr: t }; trAdd(add, t); }
+  for (const t of S.transfers) if (trOk(t)){ lb = { k:'t'+t.id, ic:'💸', t:'تحويل', at: tsOf(t.createdAt), tr: t }; trAdd(add, t); }
   lb = { k:'cash', ic:'💵', t:'دفع كاش سجّله الأدمن', at:0 };
   for (const c of (S.cash || [])) add(c.fromUid, c.toUid, +c.amount || 0); // دفع كاش سجّله الأدمن
   // كارت العفو: اللي استخدمه عليه الغرامة لأمين صندوق الفطار
@@ -266,6 +266,8 @@ function ledger(log){
   for (const [k, v] of Object.entries(S.carry)){ const [a, b] = k.split('_'); if (v > 0) add(a, b, v); else if (v < 0) add(b, a, -v); }
   return { net, pair };
 }
+// التحويل محسوب؟ — متأكد، أو (إعداد «من غير تأكيد») طول ما المستلم مقالش «موصلش»
+const trOk = t => !!t.confirmed || (!!S.trAuto && !t.rejected);
 // تحويل عادي: from سدّد لـ to · تحويل «على حساب» شخص: from سدّد دينه لـ ob، والفلوس بقت على to لـ ob
 function trAdd(add, t){
   const a = Math.max(0, +t.amount || 0);
@@ -301,7 +303,7 @@ function contribution(orders, transfers){
   const out = {};
   const add = (cr, dr, amt) => { if (!cr || !dr || cr===dr || !amt) return; const [k, s] = carryKey(cr, dr); out[k] = (out[k]||0) + s*amt; };
   for (const o of orders){ if (o.status !== 'closed' || !o.payerUid) continue; for (const p of orderCalc(o).parts) add(o.payerUid, p.uid, Math.max(0, p.total)); }
-  for (const t of transfers) if (t.confirmed) trAdd(add, t);
+  for (const t of transfers) if (trOk(t)) trAdd(add, t);
   return out;
 }
 
@@ -333,7 +335,7 @@ function startListeners(){
   });
   L('config', doc(db,'config','app'), d => {
     S.admins = d.exists() ? (d.data().admins || []) : null;
-    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.freeItems = !d.exists() || d.data().freeItems !== false; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
+    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.freeItems = !d.exists() || d.data().freeItems !== false; S.trAuto = d.exists() && d.data().trAuto === true; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
     const an = d.exists() ? (d.data().announce || null) : null, prev = S.announce;
     if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me() && (!Array.isArray(an.to) || an.to.includes(me()))) notify('إعلان من الأدمن', an.text, '#home');
     S.announce = an;
@@ -483,7 +485,7 @@ function vLunch(){
     </div>`; }).join('')}`;
 }
 function shell(route, body){
-  const pend = S.transfers.filter(t => t.toUid===me() && !t.confirmed && !t.rejected).length;
+  const pend = S.trAuto ? 0 : S.transfers.filter(t => t.toUid===me() && !t.confirmed && !t.rejected).length;
   const tab = (r, label, extra='') => `<a href="#${r}" class="${route===r || (r==='home'&&route==='order')?'on':''}">${label}${extra}</a>`;
   return `<header class="top"><div class="in"><a href="#home" class="brand"><img src="icon.png" alt="">${S.ramadan ? 'فطار المكتب 🌙' : 'فطار المكتب'}</a><span class="sp"></span><a href="#profile" class="who">${esc(uname(me()))}</a></div></header>
   <main class="wrap">${vInbox()}${vAnnounce()}${vPoll()}${body}</main>
@@ -547,7 +549,7 @@ function jarNow(){
   const lastP = (S.jarPay || []).reduce((a, p) => (!a || (p.at||0) > (a.at||0)) ? p : a, null);
   for (const [h, a] of Object.entries(lastP?.left || {})) if (+a > 0){ holders[h] = r2((holders[h]||0) + +a); total += +a; }
   const leftTotal = r2(total);
-  for (const t of S.transfers){ const jv = Math.min(10, +t.jar || 0, +t.amount || 0); if (t.confirmed && jv > 0 && tsOf(t.createdAt) > since){ holders[t.toUid] = r2((holders[t.toUid]||0) + jv); total += jv; n++; list.push(t); } }
+  for (const t of S.transfers){ const jv = Math.min(10, +t.jar || 0, +t.amount || 0); if (trOk(t) && jv > 0 && tsOf(t.createdAt) > since){ holders[t.toUid] = r2((holders[t.toUid]||0) + jv); total += jv; n++; list.push(t); } }
   return { total:r2(total), n, holders, list, leftTotal };
 }
 // الحصالة تدفع طلبية: بتغطّي أنصبة الناس بترتيب الطلب — أول واحد طلب يتغطّى الأول، واللي طلبه عدّى الحصالة يدفع الزيادة
@@ -666,7 +668,7 @@ function vHome(){
   const t = myTotals();
   const open = S.orders.filter(o => o.status==='open');
   const today = S.orders.filter(o => o.status==='closed' && o.day===todayStr());
-  const pend = S.transfers.filter(x => x.toUid===me() && !x.confirmed && !x.rejected);
+  const pend = S.trAuto ? [] : S.transfers.filter(x => x.toUid===me() && !x.confirmed && !x.rejected);
   const caught = S.transfers.filter(x => x.fromUid===me() && x.rejected);
   return `
   <div class="stats" style="margin-top:6px">
@@ -808,7 +810,7 @@ document.addEventListener('input', e => {
 function vMoney(){
   const { net } = ledger(), mine = mySettle();
   const rows = Object.entries(mine).filter(([,v]) => Math.abs(v) > EPS).sort((a,b)=>a[1]-b[1]);
-  const pendOut = S.transfers.filter(t => t.fromUid===me() && !t.confirmed);
+  const pendOut = S.transfers.filter(t => t.fromUid===me() && !trOk(t) && !t.rejected);
   const others = Object.values(S.users).sort((a,b)=>(net[a.id]||0)-(net[b.id]||0));
   return `<a href="#report" class="card" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><b>تقرير الشهر</b><span class="mut">مين صرف كام، وألقاب الشهر ←</span></a>
   <button class="btn" style="width:100%;margin-top:10px;padding:11px" data-act="splitExp">🥜 اشتريت حاجة للناس؟ قسّمها عليهم</button>
@@ -824,7 +826,7 @@ function vMoney(){
       ${v<0 && pay ? `<div class="mut" style="font-size:13px">بيانات التحويل: ${esc(pay)} <a href="#" data-act="copyTxt" data-id="${esc(pay)}">نسخ</a></div>`:''}
       ${v<0 ? `<button class="btn sm" style="margin-top:4px" data-act="payNow" data-id="${uid}" data-x="${r2(-v)}">💳 ادفع</button>` : ''}</div>
       <div style="text-align:end"><b class="${v<0?'bad':'ok'}">${money(Math.abs(v))}</b>
-      ${v<0 ? (() => { const pend = S.transfers.filter(t => t.fromUid===me() && t.toUid===uid && !t.confirmed && !t.rejected).reduce((a,t) => a + (+t.amount||0), 0);
+      ${v<0 ? (() => { const pend = S.transfers.filter(t => t.fromUid===me() && t.toUid===uid && !trOk(t) && !t.rejected).reduce((a,t) => a + (+t.amount||0), 0);
         return pend > 0 ? `<div class="mut" style="font-size:12px">سجّلت ${money(pend)} — مستني تأكيده</div>` : `<div><button class="btn sm pri" data-act="newTransfer" data-id="${uid}" data-x="${r2(-v)}">سجّل إنك حوّلت</button></div>`; })() : ''}</div>
     </div></div>`; }).join('') : '<div class="empty">حسابك صافي مع الكل</div>'}</div>
   ${pendOut.length ? `<p class="mut" style="font-size:13px">عندك ${pendOut.length} تحويل مستني تأكيد — مش محسوب في الأرقام لحد ما يتأكد.</p>`:''}
@@ -849,9 +851,9 @@ function vTransfers(){
     return `<div class="person"><div class="between">
       <div><b>${esc(uname(t.fromUid))}</b> حوّل لـ <b>${esc(uname(t.toUid))}</b>${t.onBehalf ? `<div style="font-size:13px;color:var(--pri)">على حساب <b>${esc(uname(t.onBehalf))}</b> — بقت على ${esc(uname(t.toUid))} لـ ${esc(uname(t.onBehalf))}</div>` : ''}
       <div class="mut" style="font-size:13px">${dayLabel(dayOfTs(t.createdAt))} ${timeOf(t.createdAt)}${t.note?' · '+esc(t.note):''}</div></div>
-      <div style="text-align:end"><b style="${t.rejected?'text-decoration:line-through;opacity:.7':''}">${money(t.amount)}</b>${+t.jar > 0 ? `<div class="mut" style="font-size:11px">+ ${money(t.jar)} 🐷</div>` : ''}<div>${t.cash ? '<span class="pill closed">كاش ✓</span>' : t.confirmed ? '<span class="pill closed">متأكد</span>' : t.rejected ? `<span class="pill cancelled">${esc(thiefLine(t.id))}</span>` : '<span class="pill warn">مستني تأكيد</span>'}</div></div></div>
+      <div style="text-align:end"><b style="${t.rejected?'text-decoration:line-through;opacity:.7':''}">${money(t.amount)}</b>${+t.jar > 0 ? `<div class="mut" style="font-size:11px">+ ${money(t.jar)} 🐷</div>` : ''}<div>${t.cash ? '<span class="pill closed">كاش ✓</span>' : t.confirmed ? '<span class="pill closed">متأكد</span>' : t.rejected ? `<span class="pill cancelled">${esc(thiefLine(t.id))}</span>` : (S.trAuto ? '<span class="pill closed">اتحسب</span>' : '<span class="pill warn">مستني تأكيد</span>')}</div></div></div>
       ${t.rejected ? `<div class="bad" style="font-size:13px;margin-top:4px">${esc(uname(t.toUid))} بيقول الفلوس موصلتش — ومش محسوبة في الحساب.</div>` : ''}
-      ${!t.confirmed && !t.rejected && toMe ? `<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="confirmTr" data-id="${t.id}">وصلني</button><button class="btn sm dan" data-act="rejectTr" data-id="${t.id}">موصلش</button></div>`:''}
+      ${!t.confirmed && !t.rejected && toMe ? (S.trAuto ? `<div class="row" style="margin-top:6px;align-items:center"><span class="mut" style="font-size:12px">اتحسب على طول — لو الفلوس موصلتش:</span><button class="btn sm dan" data-act="rejectTr" data-id="${t.id}">موصلش</button></div>` : `<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="confirmTr" data-id="${t.id}">وصلني</button><button class="btn sm dan" data-act="rejectTr" data-id="${t.id}">موصلش</button></div>`):''}
       ${t.rejected && toMe ? `<div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="confirmTr" data-id="${t.id}">لأ خلاص وصلني</button></div>`:''}
       ${!t.confirmed && fromMe ? `<div class="row" style="margin-top:6px">${t.rejected ? `<button class="btn sm pri" data-act="swearTr" data-id="${t.id}">والله حوّلت!</button>` : ''}<button class="btn sm dan" data-act="delTr" data-id="${t.id}">امسحه</button></div>`:''}
     </div>`;
@@ -922,6 +924,9 @@ function vAdmin(){
     <p class="mut" style="margin-top:0;font-size:13px">لو شغالة: أي حد يعمل حساب جديد مش هيشوف حاجة لحد ما أدمن يوافق عليه. الموجودين دلوقتي بيتوافق عليهم تلقائي.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.approval ? 'pri' : ''}" data-act="approvalSet" data-x="${S.approval ? '0' : '1'}">${S.approval ? '✓ الموافقة شغالة' : '✕ الموافقة مقفولة'}</button></div>
     ${vPendingList()}
+    <h3 style="margin-top:16px">💸 تأكيد التحويلات</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">لو شغال: التحويل مايتحسبش غير لما المستلم يضغط «وصلني». لو مقفول: التحويل يتحسب أول ما المحوّل يسجّله، والمستلم يقدر يقول «موصلش» لو الفلوس ماجتش فيتشال.</p>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.trAuto ? '' : 'pri'}" data-act="trAutoSet" data-x="${S.trAuto ? '0' : '1'}">${S.trAuto ? '✕ التأكيد مقفول — بيتحسب على طول (اضغط تشغّله)' : '✓ التأكيد شغال — لازم المستلم يأكد (اضغط تقفله)'}</button></div>
     <h3 style="margin-top:16px">✍️ كتابة الأصناف بإيد</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو مفتوحة: أي حد يكتب صنف مش في المنيو ويحط سعره. لو مقفولة: الناس تختار من المنيو بس وبسعره (الأدمن بس يكتب بإيد، والطلبية من مكان مالوش منيو تفضل حرة).</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.freeItems ? '' : 'pri'}" data-act="freeItemsSet" data-x="${S.freeItems ? '0' : '1'}">${S.freeItems ? '✍️ مفتوحة — اضغط تقفلها' : '🔒 مقفولة — المنيو بس (اضغط تفتحها)'}</button></div>
@@ -1389,6 +1394,8 @@ const A = {
   },
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  trAutoSet: (_, x) => { if (x === '0' && S.transfers.some(t => !t.confirmed && !t.rejected) && !confirm('فيه تحويلات محدش أكدها — لما ترجّع التأكيد هترجع مستنية «وصلني» ومش هتتحسب لحد ما تتأكد. تكمل؟')) return;
+    return setDoc(doc(db,'config','app'), { trAuto: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '💸 التحويلات بتتحسب على طول' : '✓ التحويلات محتاجة تأكيد المستلم')).catch(e => toast(errMsg(e))); },
   freeItemsSet: (_, x) => setDoc(doc(db,'config','app'), { freeItems: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '✍️ الكتابة بإيد اتفتحت' : '🔒 الأصناف من المنيو بس')).catch(e => toast(errMsg(e))),
   simplifySet: (_, x) => setDoc(doc(db,'config','app'), { simplify: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '🔀 التبسيط اشتغل' : 'التبسيط اتقفل — كل واحد يدفع للي دفعله')).catch(e => toast(errMsg(e))),
   adminEdit: id => { S.adminEdit = { ...(S.adminEdit || {}), [id]: !S.adminEdit?.[id] }; render(); },
@@ -1662,7 +1669,7 @@ const A = {
       const dup = S.transfers.find(t => t.fromUid === me() && t.toUid === to && !t.confirmed && !t.rejected && Math.abs((+t.amount||0) - amount) < 0.01);
       if (dup && !confirm(`انت مسجّل قبل كده تحويل ${money(amount)} لـ ${uname(to)} ولسه مستني تأكيد.\nتسجّل تحويل تاني؟`)) return;
       // من غير ما نستنى السيرفر: التحويل بيظهر على طول ويتبعت في الخلفية
-      pushSend('تحويل مستني تأكيدك 💸', `${uname(me())} بيقول حوّلك ${money(jar ? r2(amount + jar) : amount)}`, '#transfers', [to], 'transfer');
+      pushSend(S.trAuto ? '💸 جالك تحويل' : 'تحويل مستني تأكيدك 💸', `${uname(me())} بيقول حوّلك ${money(jar ? r2(amount + jar) : amount)}`, '#transfers', [to], 'transfer');
       addW('t', collection(db,'transfers'), { fromUid:me(), toUid:to, amount, ...(jar ? { jar } : {}), note:f.get('note').trim(), confirmed:false, createdAt:serverTimestamp() }).catch(e => toast(errMsg(e)));
       toast(jar ? `اتسجّل ✓ — حوّل ${money(up)}، و${money(jar)} راحوا الحصالة 🐷` : `اتسجّل ✓ — مستني ${uname(to)} يأكد إنه وصله`); location.hash = 'transfers'; }, 'سجّل'),
   jarPayOrder: async oid => {
@@ -1955,7 +1962,7 @@ function notifyFrom(name, snap){
     if (name === 'orders' && d.status === 'open' && d.createdBy !== me())
       notify('طلبية جديدة اتفتحت', `${uname(d.createdBy)} فتح «${d.title || 'طلبية'}»${d.restaurantName ? ' من ' + d.restaurantName : ''} — الحق اطلب`, '#order/' + ch.doc.id);
     if (name === 'transfers' && d.toUid === me() && d.fromUid !== me() && !d.confirmed)
-      notify('تحويل مستني تأكيدك', `${uname(d.fromUid)} بيقول حوّلك ${money(d.amount)}${d.onBehalf ? ' على حساب ' + uname(d.onBehalf) : ''}`, '#transfers');
+      notify(S.trAuto ? '💸 جالك تحويل' : 'تحويل مستني تأكيدك', `${uname(d.fromUid)} بيقول حوّلك ${money(d.amount)}${d.onBehalf ? ' على حساب ' + uname(d.onBehalf) : ''}`, '#transfers');
   }
 }
 // لوحة إشعارات الأدمن: مين مشترك + جدول الأنواع (للكل / ليا)
