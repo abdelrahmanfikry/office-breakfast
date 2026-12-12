@@ -335,7 +335,8 @@ function startListeners(){
   });
   L('config', doc(db,'config','app'), d => {
     S.admins = d.exists() ? (d.data().admins || []) : null;
-    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.freeItems = !d.exists() || d.data().freeItems !== false; S.trAuto = d.exists() && d.data().trAuto === true; S.autoClose = !d.exists() || d.data().autoClose !== false; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
+    S.approval = d.exists() && d.data().approval === true; S.weeklyOn = !d.exists() || d.data().weeklyOn !== false; S.weekSent = d.exists() ? d.data().weekSent || '' : ''; S.simplify = d.exists() && d.data().simplify === true; S.freeItems = !d.exists() || d.data().freeItems !== false; S.trAuto = d.exists() && d.data().trAuto === true; { const cm = d.exists() ? d.data().closeMode : ''; S.closeMode = ['auto','ask','off'].includes(cm) ? cm : ((!d.exists() || d.data().autoClose !== false) ? 'auto' : 'off'); }
+    S.autoClose = S.closeMode === 'auto'; S.dlReq = d.exists() && d.data().dlReq === true; S.bdaySent = d.exists() ? d.data().bdaySent || '' : ''; applyUsers();
     const an = d.exists() ? (d.data().announce || null) : null, prev = S.announce;
     if (S.loaded.config && an?.text && an.at !== prev?.at && an.by !== me() && (!Array.isArray(an.to) || an.to.includes(me()))) notify('إعلان من الأدمن', an.text, '#home');
     S.announce = an;
@@ -740,7 +741,7 @@ function vOrder(id){
     <div class="mut" style="font-size:14px">
       ${o.restaurantName?`المكان: <b>${esc(o.restaurantName)}</b><br>`:''}
       بيدفع: <b>${esc(uname(o.payerUid))}</b> · عملها: ${esc(uname(o.createdBy))} · ${dayLabel(o.day)} ${timeOf(o.createdAt)}
-      ${o.deadline?`<br>آخر معاد للطلب: <b>${esc(o.deadline)}</b>${S.autoClose && o.status === 'open' ? ' <span class="mut" style="font-size:12px">— ⏰ هتتقفل لوحدها</span>' : ''}`:''}${o.note?`<br>${esc(o.note)}`:''}
+      ${o.deadline?`<br>آخر معاد للطلب: <b>${esc(o.deadline)}</b>${o.status === 'open' && S.closeMode !== 'off' ? ` <span class="mut" style="font-size:12px">— ${S.closeMode === 'auto' ? '⏰ هتتقفل لوحدها' : '🙋 هنسأل صاحبها يقفلها'}</span>` : ''}`:''}${o.note?`<br>${esc(o.note)}`:''}
       ${(() => { const pu = Object.values(S.users).filter(u => pardoned(u.id, o.id)); return pu.length ? `<div class="mut" style="margin-top:4px">🃏 استخدموا كارت العفو: <b>${pu.map(u => esc(u.name)).join('، ')}</b></div>` : ''; })()}
       ${o.runnerUid?`<div class="runner">النازل بأمر العجلة: <b>${esc(uname(o.runnerUid))}</b>${o.runnerLine?` — ${esc(o.runnerLine)}`:''}${(o.runnerSpins||0)>1?` <span style="opacity:.75">(العجلة اتلفّت ${o.runnerSpins} مرات)</span>`:''}</div>`:''}
     </div>
@@ -924,9 +925,10 @@ function vAdmin(){
     <p class="mut" style="margin-top:0;font-size:13px">لو شغالة: أي حد يعمل حساب جديد مش هيشوف حاجة لحد ما أدمن يوافق عليه. الموجودين دلوقتي بيتوافق عليهم تلقائي.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.approval ? 'pri' : ''}" data-act="approvalSet" data-x="${S.approval ? '0' : '1'}">${S.approval ? '✓ الموافقة شغالة' : '✕ الموافقة مقفولة'}</button></div>
     ${vPendingList()}
-    <h3 style="margin-top:16px">⏰ القفل التلقائي للطلبيات</h3>
-    <p class="mut" style="margin-top:0;font-size:13px">لو شغال: أي طلبية ليها «آخر معاد» بتتقفل لوحدها أول ما المعاد يعدّي، والحساب يتسجّل وكل واحد يوصله نصيبه. الطلبية اللي من غير معاد بتفضل مفتوحة لحد ما حد يقفلها.</p>
-    <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.autoClose ? 'pri' : ''}" data-act="autoCloseSet" data-x="${S.autoClose ? '0' : '1'}">${S.autoClose ? '✓ القفل التلقائي شغال' : '✕ القفل التلقائي مقفول'}</button></div>
+    <h3 style="margin-top:16px">⏰ لما معاد الطلبية يعدّي</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">«تتقفل لوحدها»: الحساب يتسجّل وكل واحد يوصله نصيبه. «نسأل صاحبها»: الدافع وصاحب الطلبية يوصلهم إشعار، ولما يفتح الموقع تطلع له «نقفلها؟ آه / لأ».</p>
+    <div class="row" style="margin-bottom:6px">${[['auto','⏰ تتقفل لوحدها'],['ask','🙋 نسأل صاحبها'],['off','✕ ولا حاجة']].map(([k, l]) => `<button class="btn sm ${S.closeMode === k ? 'pri' : ''}" data-act="closeModeSet" data-x="${k}">${S.closeMode === k ? '✓ ' : ''}${l}</button>`).join('')}</div>
+    <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.dlReq ? 'pri' : ''}" data-act="dlReqSet" data-x="${S.dlReq ? '0' : '1'}">${S.dlReq ? '✓ «آخر معاد» إجباري في أي طلبية جديدة' : '✕ «آخر معاد» اختياري (اضغط تخليه إجباري)'}</button></div>
     <h3 style="margin-top:16px">💸 تأكيد التحويلات</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو شغال: التحويل مايتحسبش غير لما المستلم يضغط «وصلني». لو مقفول: التحويل يتحسب أول ما المحوّل يسجّله، والمستلم يقدر يقول «موصلش» لو الفلوس ماجتش فيتشال.</p>
     <div class="row" style="margin-bottom:6px"><button class="btn sm ${S.trAuto ? '' : 'pri'}" data-act="trAutoSet" data-x="${S.trAuto ? '0' : '1'}">${S.trAuto ? '✕ التأكيد مقفول — بيتحسب على طول (اضغط تشغّله)' : '✓ التأكيد شغال — لازم المستلم يأكد (اضغط تقفله)'}</button></div>
@@ -1161,13 +1163,14 @@ function orderForm(o = {}){
   <label>اسم المكان (لو مش من المنيوهات)<input name="restaurantName" value="${esc(o.restaurantId ? '' : (o.restaurantName || ''))}"></label>
   <label>مين هيدفع<select name="payerUid">${userOptions(o.payerUid || me())}</select></label>
   <div class="row2"><label>توصيل / خدمة<input name="fee" type="number" step="any" min="0" value="${o.fee || 0}"></label>
-  <label>آخر معاد للطلب<input name="deadline" type="time" value="${esc(o.deadline || '')}"></label></div>
+  <label>آخر معاد للطلب${S.dlReq ? ' <b class="bad">*</b>' : ''}<input name="deadline" type="time" value="${esc(o.deadline || '')}" ${S.dlReq ? 'required' : ''}></label></div>
   <label>ملاحظة<input name="note" value="${esc(o.note || '')}"></label>`;
 }
 function readOrderForm(f){
   const rid = f.get('restaurantId'), r = S.rests.find(x=>x.id===rid);
   const ca = closeAtCalc(f.get('day') || todayStr(), f.get('deadline') || '');
-  if (S.autoClose && ca && ca < Date.now() + 60e3) throw new Error('⏰ «آخر معاد» ده عدّى — والطلبية هتتقفل على طول. غيّره لوقت جاي أو امسحه');
+  if (S.dlReq && !ca) throw new Error('⏰ لازم تحط «آخر معاد للطلب» — الأدمن مخلّيه إجباري');
+  if (S.closeMode !== 'off' && ca && ca < Date.now() + 60e3) throw new Error(S.dlReq ? '⏰ «آخر معاد» ده عدّى — حط وقت جاي' : '⏰ «آخر معاد» ده عدّى — والطلبية هتتقفل على طول. غيّره لوقت جاي أو امسحه');
   return { title:f.get('title').trim(), day:f.get('day') || todayStr(), restaurantId:rid || '', restaurantName: r ? r.name : f.get('restaurantName').trim(),
            payerUid:f.get('payerUid'), fee:+f.get('fee') || 0, deadline:f.get('deadline') || '', note:f.get('note').trim(),
            closeAt: closeAtCalc(f.get('day') || todayStr(), f.get('deadline') || '') };
@@ -1177,20 +1180,34 @@ function closeAtCalc(day, dl){ if (!dl || !/^\d{1,2}:\d{2}$/.test(dl)) return nu
   const t = new Date(y, (mo || 1) - 1, d || 1, h, m, 0, 0).getTime(); return isNaN(t) ? null : t; }
 const closeAtOf = o => +o.closeAt || closeAtCalc(o.day, o.deadline);
 // قفل الطلبيات لوحدها لما آخر معاد يعدّي (أي حد فاتح الموقع: الدافع/صاحبها/الأدمن دايمًا، والباقي لو الطلبية فيها closeAt)
-const acTried = new Set();
-function autoClose(){ if (!S.autoClose) return; const now = Date.now();
-  for (const o of S.orders){ if (o.status !== 'open' || acTried.has(o.id)) continue;
-    const at = closeAtOf(o); if (!at || now < at + 15e3) continue;
-    const mine = o.createdBy === me() || o.payerUid === me() || isAdmin(); if (!mine && !+o.closeAt) continue;
-    acTried.add(o.id); const ref = doc(db,'orders',o.id);
-    runTransaction(db, async tx => { const d = await tx.get(ref); if (!d.exists() || d.data().status !== 'open') return false;
-      tx.update(ref, { status:'closed', closedAt: serverTimestamp(), autoClosed: true }); return true; })
-    .then(won => { if (!won) return; const c = orderCalc(o);
+const acTried = new Set(), askShown = new Set();
+// قفل الطلبية (transaction علشان لو أكتر من موبايل حاولوا مع بعض، واحد بس يبعت الإشعارات)
+function closeNow(o, why){ const ref = doc(db,'orders',o.id);
+  return runTransaction(db, async tx => { const d = await tx.get(ref); if (!d.exists() || d.data().status !== 'open') return false;
+      tx.update(ref, { status:'closed', closedAt: serverTimestamp(), ...(why === 'auto' ? { autoClosed: true } : {}) }); return true; })
+    .then(won => { if (!won) return false; const c = orderCalc(o), lbl = why === 'auto' ? 'اتقفلت لوحدها' : 'اتقفلت';
       for (const p of c.parts) if (p.uid !== o.payerUid)
-        pushSend(o.treat ? '🎁 عزومة!' : '⏰ الطلبية اتقفلت', o.treat ? `«${o.title}» عزومة من ${uname(o.payerUid)} — مش عليك حاجة 🙏` : `«${o.title}» اتقفلت لوحدها (${o.deadline}) — نصيبك ${money(p.total)}، ادفع لـ ${uname(o.payerUid)}`, '#order/' + o.id, [p.uid], 'closed');
-      if (o.payerUid !== me()) pushSend('⏰ الطلبية اتقفلت', `«${o.title}» اتقفلت لوحدها — ${c.parts.length} شخص · ${money(c.total)}`, '#order/' + o.id, [o.payerUid], 'closed');
-      toast(`⏰ «${o.title}» اتقفلت لوحدها`); })
-    .catch(e => console.warn('autoClose', e)); }
+        pushSend(o.treat ? '🎁 عزومة!' : '⏰ الطلبية اتقفلت', o.treat ? `«${o.title}» عزومة من ${uname(o.payerUid)} — مش عليك حاجة 🙏` : `«${o.title}» ${lbl}${o.deadline ? ' (' + o.deadline + ')' : ''} — نصيبك ${money(p.total)}، ادفع لـ ${uname(o.payerUid)}`, '#order/' + o.id, [p.uid], 'closed');
+      if (o.payerUid !== me()) pushSend('⏰ الطلبية اتقفلت', `«${o.title}» ${lbl} — ${c.parts.length} شخص · ${money(c.total)}`, '#order/' + o.id, [o.payerUid], 'closed');
+      toast(`⏰ «${o.title}» ${lbl}`); return true; }); }
+function autoClose(){ if (S.closeMode === 'off') return; const now = Date.now();
+  for (const o of S.orders){ if (o.status !== 'open') continue;
+    const at = closeAtOf(o); if (!at || now < at + 15e3) continue;
+    const owner = o.createdBy === me() || o.payerUid === me();
+    if (S.closeMode === 'auto'){
+      if (acTried.has(o.id)) continue;
+      if (!(owner || isAdmin()) && !+o.closeAt) continue;
+      acTried.add(o.id); closeNow(o, 'auto').catch(e => console.warn('autoClose', e)); continue; }
+    // «اسأل»: إشعار لصاحب الطلبية مرة واحدة + نافذة «نقفلها؟» عنده لما يفتح الموقع
+    if (!o.closeAsked && !acTried.has('q' + o.id)){ acTried.add('q' + o.id);
+      updateDoc(doc(db,'orders',o.id), { closeAsked: true }).then(() => pushSend('⏰ معاد الطلبية عدّى', `«${o.title}» — نقفلها؟ افتح وقول آه أو لأ`, '#order/' + o.id, [...new Set([o.payerUid, o.createdBy])], 'remind')).catch(() => {}); }
+    if (owner && !askShown.has(o.id) && $('#modal').classList.contains('hidden')){ askShown.add(o.id);
+      const c = orderCalc(o);
+      sheet('⏰ معاد الطلبية عدّى', `<p style="margin-top:0">«<b>${esc(o.title)}</b>» — آخر معاد كان <b>${esc(o.deadline || '')}</b>.<br><span class="mut" style="font-size:13px">${c.parts.length} شخص · ${money(c.total)}</span></p>
+        <div style="display:grid;gap:8px"><button class="btn pri" style="padding:11px" data-act="askClose" data-id="${o.id}">✅ آه، اقفلها</button>
+        <button class="btn" style="padding:11px" data-act="askLater" data-id="${o.id}" data-x="15">⏳ لأ، ادّيهم ربع ساعة كمان</button>
+        <button class="btn" style="padding:11px" data-act="askLater" data-id="${o.id}" data-x="0">✋ لأ، سيبها مفتوحة (من غير معاد)</button></div>`);
+    } }
 }
 // الكتابة الحرة مقفولة (إعداد أدمن): غير الأدمن يختار من المنيو بس
 const itemsLocked = o => !S.freeItems && !isAdmin() && quickList(o).length > 0;
@@ -1420,6 +1437,12 @@ const A = {
   },
   cDel: id => { if (!confirm('تمسح الشكوى دي؟')) return; const b = writeBatch(db); b.delete(doc(db,'complaints',id)); b.delete(doc(db,'complaintAuthors',id)); return b.commit().catch(e => toast(errMsg(e))); },
   cAll: () => { S.cAll = !S.cAll; render(); },
+  askClose: id => { const o = S.orders.find(x => x.id === id); closeModal(); if (o) closeNow(o, 'ask').catch(e => toast(errMsg(e))); },
+  askLater: (id, x) => { closeModal(); const mins = +x || 0, t = new Date(Date.now() + mins * 60e3);
+    const upd = mins ? { deadline: String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'), closeAt: t.getTime(), closeAsked: false } : { deadline: '', closeAt: null, closeAsked: false };
+    updateDoc(doc(db,'orders',id), upd).then(() => { askShown.delete(id); acTried.delete('q' + id); toast(mins ? `⏳ الطلبية مفتوحة لحد ${upd.deadline}` : '✋ الطلبية مفتوحة من غير معاد'); }).catch(e => toast(errMsg(e))); },
+  closeModeSet: (_, x) => setDoc(doc(db,'config','app'), { closeMode: x, autoClose: x === 'auto' }, { merge:true }).then(() => toast({ auto:'⏰ الطلبيات هتتقفل لوحدها', ask:'🙋 هنسأل صاحب الطلبية', off:'القفل بالمعاد اتلغى' }[x])).catch(e => toast(errMsg(e))),
+  dlReqSet: (_, x) => setDoc(doc(db,'config','app'), { dlReq: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '⏰ آخر معاد بقى إجباري' : 'آخر معاد بقى اختياري')).catch(e => toast(errMsg(e))),
   autoCloseSet: (_, x) => setDoc(doc(db,'config','app'), { autoClose: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '⏰ الطلبيات هتتقفل لوحدها' : 'القفل التلقائي اتقفل')).catch(e => toast(errMsg(e))),
   trAutoSet: (_, x) => { if (x === '0' && S.transfers.some(t => !t.confirmed && !t.rejected) && !confirm('فيه تحويلات محدش أكدها — لما ترجّع التأكيد هترجع مستنية «وصلني» ومش هتتحسب لحد ما تتأكد. تكمل؟')) return;
     return setDoc(doc(db,'config','app'), { trAuto: x === '1' }, { merge:true }).then(() => toast(x === '1' ? '💸 التحويلات بتتحسب على طول' : '✓ التحويلات محتاجة تأكيد المستلم')).catch(e => toast(errMsg(e))); },
