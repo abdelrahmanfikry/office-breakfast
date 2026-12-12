@@ -73,7 +73,7 @@ service cloud.firestore {
       allow update: if signedIn() && request.resource.data.createdBy == resource.data.createdBy && validFee(request.resource.data)
                     && (resource.data.createdBy == request.auth.uid || resource.data.payerUid == request.auth.uid || isAdmin()
                         // عجلة الحظ: أي حد يلفها ويسجّل مين هينزل (الحقول دي بس)
-                        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['runnerUid', 'runnerLine', 'runnerAt', 'runnerSpins', 'autoRemind'])
+                        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['runnerUid', 'runnerLine', 'runnerAt', 'runnerSpins', 'autoRemind', 'closeAsked'])
                         // القفل التلقائي: أي حد يقفل طلبية مفتوحة بعد معادها (closeAt) — status وclosedAt بس
                         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'closedAt', 'autoClosed']) && resource.data.status == 'open' && request.resource.data.status == 'closed'
                             && resource.data.get('closeAt', null) is int && request.time.toMillis() > resource.data.closeAt));
