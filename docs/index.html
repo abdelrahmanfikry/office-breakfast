@@ -140,6 +140,43 @@ pre.sum{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 .wwin{font-size:28px;font-weight:900;color:var(--bad)}.order-box{background:var(--bg);border-radius:12px;padding:10px 12px;text-align:start;font-size:14px;margin:8px 0 10px}
 .runner{background:var(--badbg);color:var(--bad);border-radius:10px;padding:6px 10px;margin-top:8px;font-size:14px}
 #confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+/* ===== 🐕 كلب الحراسة ===== */
+.gd{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#3b0d0a 0%,#120504 70%);color:#fff;padding:16px;overflow:auto}
+.gd.on{display:flex;animation:gdIn .2s}
+.gd.happy{background:radial-gradient(circle at 50% 40%,#0f5132 0%,#04140c 70%)}
+@keyframes gdIn{from{opacity:0}to{opacity:1}}
+.gd .gbox{width:100%;max-width:440px;text-align:center;position:relative}
+.gd .dog{width:min(70vw,270px);margin:0 auto;display:block;filter:drop-shadow(0 10px 30px rgba(255,0,0,.35))}
+.gd.on .dog{animation:gdLunge 1.6s ease-in-out infinite}
+.gd.l3 .dog{animation-duration:.8s;filter:drop-shadow(0 0 26px rgba(255,0,0,.8))}
+.gd.l1 .dog{animation-duration:2.6s}
+.gd.happy .dog{filter:drop-shadow(0 10px 30px rgba(34,197,94,.45));animation:gdHop .7s ease-in-out infinite}
+@keyframes gdLunge{0%,100%{transform:translateY(0) scale(1)}10%{transform:translateY(-6px) scale(1.04) rotate(-2deg)}20%{transform:translateY(0) scale(1) rotate(2deg)}30%{transform:scale(1.02) rotate(-1deg)}}
+@keyframes gdHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.gd .tail{transform-origin:236px 250px;animation:gdWag .25s ease-in-out infinite alternate}
+@keyframes gdWag{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+.gd .shake{animation:gdShake .35s linear}
+@keyframes gdShake{0%,100%{transform:translate(0)}20%{transform:translate(-8px,3px)}40%{transform:translate(7px,-4px)}60%{transform:translate(-6px,2px)}80%{transform:translate(5px,-2px)}}
+.gd .bk{position:absolute;font-weight:900;font-size:26px;color:#fde047;text-shadow:0 2px 0 #000;opacity:0;pointer-events:none}
+.gd .bk.go{animation:gdBark .9s ease-out forwards}
+@keyframes gdBark{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.15)}100%{opacity:0;transform:scale(1) translateY(-30px)}}
+.gd .gname{display:inline-block;background:#b42318;border:2px solid #fca5a5;border-radius:20px;padding:2px 14px;font-weight:900;font-size:14px;margin-top:4px}
+.gd.happy .gname{background:#15803d;border-color:#86efac}
+.gd .gt{font-size:25px;font-weight:900;margin:10px 0 2px;color:#fca5a5}
+.gd.happy .gt{color:#86efac}
+.gd .gm{font-size:16px;line-height:1.7;margin:6px 0 12px}
+.gd .gm b{color:#fde047}
+.gd .gow{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:8px 12px;text-align:start;font-size:14px;margin-bottom:14px}
+.gd .gow div{display:flex;justify-content:space-between;padding:3px 0}
+.gd .btn{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff}
+.gd .btn.pay{background:#16a34a;border-color:#16a34a;font-size:17px;padding:11px 22px}
+.gd .btn:disabled{opacity:.45}
+.gd .gp{min-height:24px;margin-top:10px;font-size:14px;color:#fde68a}
+.gd .gf{font-size:12px;opacity:.7;margin-top:12px}
+.gwatch{display:flex;gap:10px;align-items:center;background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-top:10px}
+.gwatch.blk{background:var(--badbg);color:var(--bad)}
+.gwatch svg{flex:0 0 46px}
+.gwatch.blk svg{animation:gdShake .5s linear infinite}
 </style>
 </head>
 <body>
@@ -356,7 +393,7 @@ function startListeners(){
     S.pardonFee = cf.pardonFee ?? 10; S.pardonMax = cf.pardonMax ?? 1; S.treasurer = cf.treasurer || null; S.resetAt = cf.resetAt || 0;
     S.pardonOn = cf.pardonOn !== false; S.pardonPer = cf.pardonPer || 'month';
     S.jarOn = cf.jarOn !== false; S.jarRound = +cf.jarRound || 1; S.jarDef = cf.jarDef !== false; S.jarUse = cf.jarUse || 'both';
-    S.remindMin = cf.remindMin ?? 15;
+    S.remindMin = cf.remindMin ?? 15; S.guard = cf.guard || null;
     S.girlsJoke = d.exists() ? d.data().girlsJoke !== false : true;
     S.girlLines = d.exists() ? (d.data().girlLines || []) : [];
   });
@@ -678,6 +715,7 @@ function vHome(){
   </div>
   ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
   <div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm pri" data-act="goingDown">🙋 أنا نازل — حد عاوز حاجة؟</button><button class="btn sm ${isAway(me()) ? 'pri' : ''}" data-act="awayToggle">${isAway(me()) ? '🏖️ انت مش موجود النهارده — اضغط لو رجعت' : '🏖️ مش موجود النهارده'}</button></div>
+  ${vGuardHome()}
   ${vJar()}
   ${vBday()}
   ${isAdmin() && (S.pending||[]).length ? `<a href="#members" class="card" style="display:block;margin-top:10px"><span class="pill warn">${S.pending.length}</span> حساب جديد مستني موافقتك</a>` : ''}
@@ -825,7 +863,7 @@ function vMoney(){
         const who = v > 0 ? uid : me(), owes = Object.entries(P[who] || {}).filter(([, x]) => x < -EPS).map(([c, x]) => `${money(-x)} لـ ${esc(uname(c))}`).join(' · ');
         return `<div class="mut" style="font-size:12px">🔀 متبسّطة — في الأصل ${v > 0 ? esc(uname(uid)) + ' عليه' : 'انت عليك'}: ${owes || 'مفيش'}</div>`; })() : ''}
       ${v<0 && pay ? `<div class="mut" style="font-size:13px">بيانات التحويل: ${esc(pay)} <a href="#" data-act="copyTxt" data-id="${esc(pay)}">نسخ</a></div>`:''}
-      ${v<0 ? `<button class="btn sm" style="margin-top:4px" data-act="payNow" data-id="${uid}" data-x="${r2(-v)}">💳 ادفع</button>` : ''}</div>
+      ${v<0 ? `<button class="btn sm" style="margin-top:4px" data-act="payNow" data-id="${uid}" data-x="${r2(-v)}">💳 ادفع</button>` : guardSicBtn(uid)}</div>
       <div style="text-align:end"><b class="${v<0?'bad':'ok'}">${money(Math.abs(v))}</b>
       ${v<0 ? (() => { const pend = S.transfers.filter(t => t.fromUid===me() && t.toUid===uid && !trOk(t) && !t.rejected).reduce((a,t) => a + (+t.amount||0), 0);
         return pend > 0 ? `<div class="mut" style="font-size:12px">سجّلت ${money(pend)} — مستني تأكيده</div>` : `<div><button class="btn sm pri" data-act="newTransfer" data-id="${uid}" data-x="${r2(-v)}">سجّل إنك حوّلت</button></div>`; })() : ''}</div>
@@ -961,6 +999,7 @@ function vAdmin(){
     <h3 style="margin-top:16px">⏰ التذكير التلقائي</h3>
     <p class="mut" style="margin-top:0;font-size:13px">${+S.remindMin ? `قبل آخر معاد الطلبية بـ <b>${S.remindMin} دقيقة</b> يوصل إشعار للي لسه ماطلبش (مش للي قال «مش النهارده» أو مش موجود).` : 'مقفول.'}</p>
     <div class="row">${[0, 10, 15, 30].map(m => `<button class="btn sm ${(+S.remindMin || 0) === m ? 'pri' : ''}" data-act="remindSet" data-x="${m}">${m ? m + ' د' : 'مقفول'}</button>`).join('')}</div>
+    ${vGuardAdmin()}
     <h3 style="margin-top:16px">💸 الفاتورة الكبيرة</h3>
     <p class="mut" style="margin-top:0;font-size:13px">لو الطلبية عدّت <b>${money(S.bigBill || 300)}</b> تطلع رسالة هزار وكونفيتي، ولو عدّت الضعف تطلع رسالة طوارئ 🚨</p>
     <div class="row"><button class="btn sm" data-act="bigBillSet">غيّر المبلغ</button></div>
@@ -1890,6 +1929,7 @@ function vReport(){
     ${title('بطل العربية (أكتر واحد نزل)', runner, runner ? `${runner.runs} مرة` : '')}
     ${title('رجل الأعمال (أكتر واحد صرف)', big, big ? money(big.spent) : '')}
     ${title('المحافظ الاقتصادي (أقل متوسط للطلبية)', saver, saver ? money(saver.spent / saver.orders) + ' للطلبية' : '')}
+    ${(g => title('🐕 زبون الكلب الدائم', g, g ? `اتمنع ${g.n} مرة` : ''))(guardTitle(m))}
   </div>
   <h2>كل واحد صرف كام</h2>
   <div class="card"><table><tr><th>الاسم</th><th class="num">طلبيات</th><th class="num">نزل</th><th class="num">صرف</th></tr>
@@ -2080,6 +2120,241 @@ Object.assign(A, {
     toast('الملف نزل — افتحه بـ Excel');
   },
 });
+
+/* ---------- 🐕 كلب الحراسة: اللي عليه فلوس فوق الحد مايطلبش لحد ما يسدّد ---------- */
+// الإعدادات في config/app.guard (الأدمن بس) — العدّاد والتسليط في users/{uid} (كل واحد بيكتب في ملفه)
+const GD_DEF = { on:false, name:'روكي', limit:100, days:7, mode:'block', warn:0.7, sound:true, exempt:[], passes:{}, startHour:0, scope:'all' };
+const guardCfg = () => ({ ...GD_DEF, ...(S.guard || {}) });
+// عمر الدين: من إمتى عليّ الفلوس دي — بنرجع من الأحدث للأقدم في الحركات اللي عليّ لحد ما نغطّي الدين الحالي
+function debtAgeDays(owe){
+  if (!(owe > EPS)) return 0;
+  const log = []; ledger(log);
+  const mine = log.filter(e => e.dr === me()).sort((a, b) => (b.lb?.at || 0) - (a.lb?.at || 0));
+  let sum = 0;
+  for (const e of mine){ sum += e.amt; if (sum >= owe - EPS){ const at = e.lb?.at || 0; return at ? Math.floor((Date.now() - at) / 864e5) : 0; } }
+  return 0;
+}
+// حالة الكلب ناحيتي: none · warn (بيزمجر) · bark (ينبح ويسيبك) · block (ممنوع)
+function guardState(oid){
+  const g = guardCfg(), out = { level:'none', amt:0, age:0, fer:0, g };
+  if (!g.on || !me() || g.exempt.includes(me())) return out;
+  if (g.passes?.[me()] === todayStr()) return { ...out, pass:true };
+  const mine = mySettle(), o = oid ? S.orders.find(x => x.id === oid) : null;
+  if (g.scope === 'payer' && o && o.payerUid === me()) return out;
+  const owe = r2(Object.values(mine).reduce((a, v) => a + (v < -EPS ? -v : 0), 0));
+  const amt = g.scope === 'payer' && o ? r2(Math.max(0, -(mine[o.payerUid] || 0))) : owe;
+  out.amt = amt; out.owe = owe; if (!(amt > EPS)) return out;
+  out.age = debtAgeDays(owe);
+  const lim = +g.limit || 0, ratio = lim ? amt / lim : 0;
+  const over = (lim && amt > lim + EPS) || (+g.days && out.age > +g.days);
+  out.fer = !lim ? (over ? 2 : 0) : ratio >= 1.5 ? 3 : ratio > 1 ? 2 : ratio >= g.warn ? 1 : 0;
+  if (over && !out.fer) out.fer = 2;
+  out.asleep = new Date().getHours() < (+g.startHour || 0);
+  if (over) out.level = out.asleep ? 'warn' : (g.mode === 'warn' ? 'bark' : 'block');
+  else if (lim && ratio >= g.warn) out.level = 'warn';
+  return out;
+}
+// شكل الكلب حسب شراسته: 1 بيزمجر · 2 غضبان · 3 مسعور
+function dogSvg(fer = 2){
+  const eye = fer >= 3 ? '#ff0000' : fer >= 2 ? '#dc2626' : '#b45309';
+  return `<svg class="dog" viewBox="0 0 300 300" aria-label="كلب حراسة">
+  <ellipse cx="150" cy="282" rx="95" ry="10" fill="#000" opacity=".4"/>
+  <path d="M95 210 Q150 255 205 210 L215 270 Q150 290 85 270 Z" fill="#3b2a20"/>
+  <rect x="84" y="222" width="132" height="22" rx="9" fill="#1f1f1f"/>
+  <g fill="#d4d4d4"><path d="M96 222 l7 -14 l7 14z"/><path d="M118 222 l7 -15 l7 15z"/><path d="M141 222 l9 -16 l9 16z"/><path d="M168 222 l7 -15 l7 15z"/><path d="M190 222 l7 -14 l7 14z"/></g>
+  <circle cx="150" cy="250" r="8" fill="#eab308"/><text x="150" y="254" font-size="9" text-anchor="middle" font-weight="900" fill="#1f1f1f">$</text>
+  <path d="M70 70 L92 128 L118 92 Z" fill="#2a1d16"/><path d="M80 82 L95 120 L110 96 Z" fill="#5a3b2c"/>
+  <path d="M230 70 L208 128 L182 92 Z" fill="#2a1d16"/><path d="M220 82 L205 120 L190 96 Z" fill="#5a3b2c"/>
+  <path d="M78 140 Q78 80 150 78 Q222 80 222 140 Q226 192 190 212 Q150 230 110 212 Q74 192 78 140 Z" fill="#4a3426"/>
+  <path d="M108 120 Q150 104 192 120 Q200 150 186 166 L114 166 Q100 150 108 120 Z" fill="#6b4a36" opacity=".6"/>
+  <path d="M98 ${fer >= 2 ? 112 : 120} L136 128" stroke="#120a06" stroke-width="10" stroke-linecap="round"/>
+  <path d="M202 ${fer >= 2 ? 112 : 120} L164 128" stroke="#120a06" stroke-width="10" stroke-linecap="round"/>
+  <ellipse cx="122" cy="140" rx="13" ry="10" fill="#fff"/><ellipse cx="178" cy="140" rx="13" ry="10" fill="#fff"/>
+  <circle cx="125" cy="142" r="6.5" fill="${eye}"/><circle cx="175" cy="142" r="6.5" fill="${eye}"/>
+  <circle cx="125" cy="142" r="2.6" fill="#000"/><circle cx="175" cy="142" r="2.6" fill="#000"/>
+  <path d="M112 168 Q150 152 188 168 Q196 200 150 210 Q104 200 112 168 Z" fill="#8a6650"/>
+  <path d="M136 164 Q150 156 164 164 Q160 178 150 180 Q140 178 136 164 Z" fill="#0f0f0f"/>
+  <circle cx="145" cy="166" r="2.4" fill="#fff" opacity=".6"/>
+  ${fer >= 2 ? `<path d="M118 186 Q150 176 182 186 Q176 214 150 218 Q124 214 118 186 Z" fill="#5b0f0f"/>
+  <path d="M128 200 Q150 214 172 200 Q166 214 150 216 Q134 214 128 200 Z" fill="#e45a6a"/>
+  <g fill="#fff" stroke="#e5e5e5" stroke-width=".8"><path d="M122 186 l6 18 l5 -16z"/><path d="M178 186 l-6 18 l-5 -16z"/><path d="M138 182 l4 9 l4 -9z"/><path d="M154 182 l4 9 l4 -9z"/><path d="M132 214 l5 -12 l5 13z"/><path d="M158 215 l5 -13 l5 12z"/></g>`
+  : `<path d="M122 192 Q150 184 178 192" stroke="#2a1d16" stroke-width="5" fill="none" stroke-linecap="round"/><g fill="#fff"><path d="M126 190 l4 9 l4 -9z"/><path d="M166 190 l4 9 l4 -9z"/></g>`}
+  ${fer >= 3 ? `<path d="M168 212 q4 22 -1 34 q-6 -10 -3 -34z M132 212 q-3 16 1 24 q5 -8 2 -24z" fill="#bfe3ff" opacity=".9"/>` : fer >= 2 ? `<path d="M168 212 q3 14 -1 22 q-4 -6 -2 -22z" fill="#bfe3ff" opacity=".85"/>` : ''}
+  ${fer >= 2 ? `<g stroke="#ef4444" stroke-width="5" stroke-linecap="round"><path d="M240 60 l14 -6"/><path d="M244 80 l16 2"/><path d="M60 60 l-14 -6"/><path d="M56 80 l-16 2"/>${fer >= 3 ? '<path d="M250 100 l14 8"/><path d="M50 100 l-14 8"/>' : ''}</g>` : ''}
+</svg>`;
+}
+// الكلب مبسوط: سدّدت
+const happyDogSvg = () => `<svg class="dog" viewBox="0 0 300 300" aria-label="كلب مبسوط">
+  <ellipse cx="150" cy="282" rx="95" ry="10" fill="#000" opacity=".35"/>
+  <g class="tail"><path d="M232 252 Q275 225 270 180" stroke="#4a3426" stroke-width="16" fill="none" stroke-linecap="round"/></g>
+  <path d="M95 210 Q150 255 205 210 L215 270 Q150 290 85 270 Z" fill="#3b2a20"/>
+  <rect x="84" y="222" width="132" height="22" rx="9" fill="#15803d"/><circle cx="150" cy="250" r="8" fill="#eab308"/>
+  <path d="M72 84 Q60 140 96 150 L112 96 Z" fill="#2a1d16"/><path d="M228 84 Q240 140 204 150 L188 96 Z" fill="#2a1d16"/>
+  <path d="M78 140 Q78 80 150 78 Q222 80 222 140 Q226 192 190 212 Q150 230 110 212 Q74 192 78 140 Z" fill="#4a3426"/>
+  <path d="M108 140 Q122 126 136 140" stroke="#120a06" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M164 140 Q178 126 192 140" stroke="#120a06" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path d="M112 168 Q150 152 188 168 Q196 200 150 210 Q104 200 112 168 Z" fill="#8a6650"/>
+  <path d="M136 164 Q150 156 164 164 Q160 178 150 180 Q140 178 136 164 Z" fill="#0f0f0f"/>
+  <path d="M124 186 Q150 204 176 186" stroke="#2a1d16" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M140 196 Q150 236 162 196 Z" fill="#e45a6a"/>
+  <circle cx="104" cy="172" r="8" fill="#f472b6" opacity=".45"/><circle cx="196" cy="172" r="8" fill="#f472b6" opacity=".45"/>
+</svg>`;
+const miniDog = () => `<svg viewBox="0 0 60 60" width="46" height="46"><path d="M12 14 L18 28 L24 20 Z M48 14 L42 28 L36 20 Z" fill="#2a1d16"/><circle cx="30" cy="32" r="18" fill="#4a3426"/><path d="M19 26 l8 3 M41 26 l-8 3" stroke="#000" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="2.5" fill="#dc2626"/><circle cx="36" cy="31" r="2.5" fill="#dc2626"/><path d="M22 40 q8 -4 16 0 q-3 6 -8 6 q-5 0 -8 -6z" fill="#5b0f0f"/><path d="M24 40 l2 4 l2 -4z M32 40 l2 4 l2 -4z" fill="#fff"/></svg>`;
+
+// صوت: زمجرة + نباح (متولّد في المتصفح — من غير ملفات)
+let gdAc;
+const gdCtx = () => (gdAc ??= new (window.AudioContext || window.webkitAudioContext)());
+function gdGrowl(sec = 1.4){
+  try{ const ac = gdCtx(), t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 70; lfo.frequency.value = 28; lg.gain.value = 25; lfo.connect(lg); lg.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 420; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .15); g.gain.linearRampToValueAtTime(0, t + sec);
+    o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + sec); lfo.stop(t + sec); }catch{}
+}
+function gdBark(delay = 0, pitch = 1){
+  try{ const ac = gdCtx(), t = ac.currentTime + delay, len = .18, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain();
+    n.buffer = buf; f.type = 'bandpass'; f.frequency.setValueAtTime(900 * pitch, t); f.frequency.exponentialRampToValueAtTime(350 * pitch, t + len); f.Q.value = 2;
+    g.gain.value = .9; o.type = 'square'; o.frequency.setValueAtTime(420 * pitch, t); o.frequency.exponentialRampToValueAtTime(160 * pitch, t + len); og.gain.setValueAtTime(.18, t); og.gain.exponentialRampToValueAtTime(.001, t + len);
+    n.connect(f); f.connect(g); g.connect(ac.destination); o.connect(og); og.connect(ac.destination); n.start(t); o.start(t); o.stop(t + len); }catch{}
+}
+function gdFx(){ const el = $('#gd'); if (!el) return;
+  el.querySelectorAll('.bk').forEach((b, i) => setTimeout(() => { b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }, i * 280));
+  const box = el.querySelector('.gbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); }
+
+const GD_TITLES = ['ممنوع الدخول!', 'استنى عندك!', 'رايح فين يا نجم؟', 'هوب! وقّف!', 'على فين يا معلم؟'];
+const GD_MSGS = [
+  n => `${n} شامم ريحة دين عليك قيمته <b>{amt}</b>. ادفع الأول وبعدين نتكلم في الفول.`,
+  n => `${n} بيقولك: «اللي عليه فلوس مايطلبش طعمية». عليك <b>{amt}</b>.`,
+  n => `مفيش فطار النهارده. ${n} مسك فيك <b>{amt}</b> ومش هيسيبك.`,
+  n => `${n} حافظ وشك كويس… وحافظ كمان إن عليك <b>{amt}</b>.`,
+  n => `الطلبية مقفولة في وشّك بأمر ${n}. السبب: <b>{amt}</b> ومش عايزين نفضحك.`,
+];
+const GD_PLEAD = ['جررر… لأ.', 'الكلب بص لك وما ردّش.', 'هوهوهو! (يعني: ادفع)', 'الكلب بيقولك: العاطفة مش بتأكّل عيش', 'حاول تاني… الكلب ابتدى يزمجر أكتر', 'الكلب نام وصحي ولسه عليك الفلوس', 'الكلب طلب منك إيصال التحويل'];
+const GD_WARN = ['{n} صحي وبيبص عليك 👀', 'سامع زمجرة؟ ده {n}… قرّبت من الحد', 'خلي بالك، {n} بدأ يحفظ اسمك', '{n} بيشمشم في حساباتك 🐾'];
+const GD_HAPPY = ['اتفضل يا باشا 🙇', 'نوّرت الطلبية يا كبير', 'كده انت صاحبي 🐶', 'ادخل يا حبيبي، الفول مستنيك'];
+const gdPleadKey = () => 'ob_gdplead_' + todayStr();
+let GD = { next:null, st:null };
+
+function gdEl(){ let el = $('#gd'); if (!el){ el = document.createElement('div'); el.id = 'gd'; el.className = 'gd'; document.body.appendChild(el); } return el; }
+function openGuard(st, next){
+  const g = st.g, el = gdEl(); GD = { next, st };
+  const mine = mySettle(), cr = Object.entries(mine).filter(([, v]) => v < -EPS).sort((a, b) => a[1] - b[1]);
+  const pl = +(LS.get(gdPleadKey()) || 0), bark = st.level === 'bark';
+  el.className = `gd on l${st.fer}`;
+  el.innerHTML = `<div class="gbox">
+    <div style="position:relative">${dogSvg(st.fer)}
+      <div class="bk" style="top:10%;right:2%">هَوْ!</div><div class="bk" style="top:22%;left:0">هَوْ هَوْ!</div><div class="bk" style="top:2%;left:30%">جررر…</div></div>
+    <div class="gname">${esc(g.name)} — كلب الحراسة</div>
+    <div class="gt">${bark ? 'تحذير من الكلب!' : pick(GD_TITLES)}</div>
+    <div class="gm">${pick(GD_MSGS)(esc(g.name)).replace('{amt}', money(st.amt))}${st.age > 0 ? `<br><span style="font-size:14px;opacity:.85">أقدم فلوس عليك بقالها <b>${st.age}</b> يوم</span>` : ''}</div>
+    ${cr.length ? `<div class="gow"><div style="color:#fca5a5;font-weight:700">عليك لمين:</div>${cr.slice(0, 5).map(([u, v]) => `<div><span>${esc(uname(u))}</span><b>${money(-v)}</b></div>`).join('')}</div>` : ''}
+    <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px">
+      ${cr.length ? `<button class="btn pay" data-act="gdPay">سدّد دلوقتي</button>` : ''}
+      ${bark ? `<button class="btn" data-act="gdGo">اطلب برضه (على مسؤوليتك)</button>` : `<button class="btn" data-act="gdPlead" ${pl >= 4 ? 'disabled' : ''}>استعطف الكلب</button>`}
+      <button class="btn" data-act="gdClose">هرجع بعدين</button>
+      <button class="btn" data-act="gdShare" title="ابعتها على واتساب">📤 فضفض على واتساب</button>
+    </div>
+    <div class="gp">${pl >= 4 ? `${esc(g.name)} زهق منك وعمل لك بلوك من الاستعطاف النهارده 😤` : ''}</div>
+    <div class="gf">${bark ? 'الكلب في وضع التحذير — هيسيبك تطلب المرة دي' : `الكلب هيسيبك أول ما الدين ينزل تحت ${money(g.limit)}${+g.days ? ` وماتبقاش عليك فلوس من أكتر من ${g.days} يوم` : ''}`}</div>
+  </div>`;
+  if (g.sound){ gdGrowl(st.fer >= 3 ? 2 : 1.4); const n = st.fer >= 3 ? 5 : 3; for (let i = 0; i < n; i++) gdBark(.5 + i * .3, st.fer >= 3 ? .8 : 1); }
+  setTimeout(gdFx, 450);
+  // عدّاد مرات المنع في الشهر (لقب «زبون الكلب الدائم»)
+  if (!bark){ const ym = todayStr().slice(0, 7), h = S.users[me()]?.guardHits || {}, n = h.m === ym ? (+h.n || 0) + 1 : 1;
+    setDoc(doc(db, 'users', me()), { guardHits: { m: ym, n } }, { merge:true }).catch(() => {}); }
+}
+const gdClose = () => { const el = $('#gd'); if (el){ el.className = 'gd'; el.innerHTML = ''; } };
+// البوابة: أي إضافة طلب بتعدّي على الكلب الأول
+function guardGate(oid, fn){
+  const st = guardState(oid);
+  if (st.level === 'block' || st.level === 'bark') return openGuard(st, fn);
+  return fn();
+}
+// كارت البيت: تحذير بدري / الكلب مستنيك / حد سلّط عليك الكلب
+function vGuardHome(){
+  const g = guardCfg(); if (!g.on || !me()) return '';
+  const st = guardState(null), mine = mySettle(), now = Date.now();
+  const sic = Object.values(S.users).filter(u => u.id !== me() && (u.guardSic || {})[me()] > now - 864e5 && (mine[u.id] || 0) < -EPS);
+  let h = '';
+  if (sic.length) h += `<div class="gwatch blk">${miniDog()}<span>🚨 ${esc(sic.map(u => uname(u.id)).join(' و'))} سلّط عليك ${esc(g.name)}! عليك ليه ${money(-(mine[sic[0].id] || 0))}</span></div>`;
+  const blk = st.level === 'block' || st.level === 'bark';
+  if (blk) h += `<div class="gwatch blk">${miniDog()}<span>${esc(g.name)} مستنيك على باب الطلبات… عليك ${money(st.amt)}${st.level === 'bark' ? ' (لسه بيحذّر بس)' : ''}</span></div>`;
+  else if (st.level === 'warn') h += `<div class="gwatch">${miniDog()}<span>${esc(pick(GD_WARN).replace('{n}', g.name))}${+g.limit ? ` (${Math.round(st.amt / g.limit * 100)}% من الحد)` : ''}</span></div>`;
+  else if (st.pass) h += `<div class="gwatch" style="background:var(--okbg);color:var(--ok)">${miniDog()}<span>معاك تصريح مرور من الأدمن النهارده — ${esc(g.name)} مش هيعضّك 🎫</span></div>`;
+  // فرحة السداد: كان ممنوع وبقى مسموح
+  const was = LS.get('ob_gdblk') === '1';
+  if (st.level === 'block') LS.set('ob_gdblk', '1');
+  else if (was){ LS.set('ob_gdblk', null); if (st.level !== 'bark') setTimeout(gdHappy, 300); }
+  return h;
+}
+function gdHappy(){
+  const g = guardCfg(), el = gdEl(); GD = { next:null, st:null };
+  el.className = 'gd on happy';
+  el.innerHTML = `<div class="gbox">${happyDogSvg()}<div class="gname">${esc(g.name)}</div><div class="gt">${pick(GD_HAPPY)}</div>
+    <div class="gm">سدّدت اللي عليك و${esc(g.name)} بيهز ديله 🐕 — اطلب براحتك</div>
+    <div class="row" style="justify-content:center"><button class="btn pay" data-act="gdClose">شكرًا يا ${esc(g.name)}</button></div></div>`;
+  if (g.sound){ gdBark(0, 1.5); gdBark(.25, 1.6); }
+}
+// زرار «سلّط الكلب» جنب اللي عليه ليك
+const guardSicBtn = uid => { const g = guardCfg(); if (!g.on) return '';
+  const last = (S.users[me()]?.guardSic || {})[uid] || 0, today = last > Date.now() - 864e5;
+  return `<button class="btn sm" style="margin-top:4px" data-act="gdSic" data-id="${uid}" ${today ? 'disabled title="سلّطته النهارده خلاص"' : ''}>🐕 سلّط ${esc(g.name)}</button>`; };
+// لقب التقرير
+function guardTitle(m){
+  const arr = Object.values(S.users).map(u => ({ uid:u.id, n: u.guardHits?.m === m ? +u.guardHits.n || 0 : 0 })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  return arr[0] ? { uid: arr[0].uid, n: arr[0].n } : null;
+}
+// الأدمن: ملخص الإعدادات
+function vGuardAdmin(){
+  const g = guardCfg(), ex = g.exempt.filter(u => S.users[u]).map(uname), ps = Object.entries(g.passes || {}).filter(([u, d]) => d === todayStr() && S.users[u]).map(([u]) => uname(u));
+  return `<h3 style="margin-top:16px">🐕 كلب الحراسة</h3>
+    <p class="mut" style="margin-top:0;font-size:13px">${g.on ? `<b>${esc(g.name)}</b> صاحي: ${g.mode === 'block' ? 'بيمنع' : 'بيحذّر'} اللي عليه أكتر من <b>${money(g.limit)}</b>${+g.days ? ` أو عليه فلوس من أكتر من <b>${g.days}</b> يوم` : ''}${g.scope === 'payer' ? ' (للي عليه فلوس لدافع الطلبية بس)' : ''}${+g.startHour ? ` · بيصحى الساعة ${g.startHour}` : ''}${ex.length ? ` · معفيين: ${esc(ex.join('، '))}` : ''}${ps.length ? ` · تصريح النهارده: ${esc(ps.join('، '))}` : ''}` : 'الكلب نايم (مقفول) — محدش هيتمنع من الطلب.'}</p>
+    <div class="row"><button class="btn sm ${g.on ? '' : 'pri'}" data-act="gdToggle">${g.on ? 'نيّم الكلب' : 'صحّي الكلب'}</button><button class="btn sm" data-act="gdSet">الإعدادات</button>${g.on ? `<button class="btn sm" data-act="gdPass">🎫 تصريح مرور</button>` : ''}</div>`;
+}
+
+Object.assign(A, {
+  gdClose: () => gdClose(),
+  gdGo: () => { const f = GD.next; gdClose(); if (f) return f(); },
+  gdPay: () => { const cr = Object.entries(mySettle()).filter(([, v]) => v < -EPS).sort((a, b) => a[1] - b[1])[0]; gdClose(); if (cr) A.payNow(cr[0], r2(-cr[1])); },
+  gdPlead: (id, x, btn) => {
+    const g = guardCfg(), n = +(LS.get(gdPleadKey()) || 0) + 1; LS.set(gdPleadKey(), String(n));
+    const p = $('#gd .gp'); if (!p) return;
+    if (n >= 4){ p.textContent = `${g.name} زهق منك وعمل لك بلوك من الاستعطاف النهارده 😤`; if (btn) btn.disabled = true; }
+    else p.textContent = pick(GD_PLEAD);
+    if (g.sound){ gdGrowl(.9); gdBark(.3); } gdFx();
+  },
+  gdShare: () => { const g = guardCfg(), st = GD.st || guardState(null);
+    window.open('https://wa.me/?text=' + encodeURIComponent(`${g.name} 🐕 مانعني من الفطار بسبب ${money(st.amt)} 😂 حد يسلّفني؟`), '_blank', 'noopener'); },
+  gdSic: async uid => { const g = guardCfg(), mine = mySettle(); if (!((mine[uid] || 0) > EPS)) return toast('هو مش عليه حاجة ليك');
+    await setDoc(doc(db, 'users', me()), { guardSic: { [uid]: Date.now() } }, { merge:true });
+    pushSend(`🐕 ${g.name} جايلك!`, `${uname(me())} سلّط عليك ${g.name} — عليك ليه ${money(mine[uid])}`, '#money', [uid], 'guard');
+    toast(`${g.name} اتطلق على ${uname(uid)} 🐕💨`); },
+  gdToggle: () => setDoc(doc(db, 'config', 'app'), { guard: { on: !guardCfg().on } }, { merge:true }),
+  gdSet: () => { const g = guardCfg(), users = Object.values(S.users).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
+    modal('🐕 إعدادات كلب الحراسة', `
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="on" value="1" style="width:auto" ${g.on ? 'checked' : ''}> الكلب صاحي (مفعّل)</label>
+      <label>اسم الكلب<input name="name" maxlength="20" value="${esc(g.name)}"></label>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">
+        <label style="flex:1">يمنع لو عليه أكتر من (ج)<input name="limit" type="number" min="0" step="any" inputmode="numeric" value="${+g.limit || 0}"></label>
+        <label style="flex:1">أو عليه فلوس من أكتر من (يوم)<input name="days" type="number" min="0" inputmode="numeric" value="${+g.days || 0}"></label></div>
+      <p class="mut" style="font-size:12px;margin:-4px 0 8px">0 = الشرط ده مقفول.</p>
+      <label>لما حد يعدّي الحد<select name="mode"><option value="block" ${g.mode === 'block' ? 'selected' : ''}>يمنعه من الطلب لحد ما يسدّد</option><option value="warn" ${g.mode === 'warn' ? 'selected' : ''}>ينبح ويحذّره بس، ويسيبه يطلب</option></select></label>
+      <label>يبدأ يزمجر (تحذير بدري) من<select name="warn">${[0.5, 0.7, 0.9].map(w => `<option value="${w}" ${+g.warn === w ? 'selected' : ''}>${w * 100}% من الحد</option>`).join('')}</select></label>
+      <label>بيحسب الدين على<select name="scope"><option value="all" ${g.scope !== 'payer' ? 'selected' : ''}>كل اللي عليه للناس</option><option value="payer" ${g.scope === 'payer' ? 'selected' : ''}>اللي عليه لدافع الطلبية دي بس</option></select></label>
+      <label>مهلة الصبح — الكلب يصحى الساعة<select name="startHour">${[0, 8, 9, 10, 11, 12].map(h => `<option value="${h}" ${+g.startHour === h ? 'selected' : ''}>${h ? h + ' الصبح' : 'صاحي طول اليوم'}</option>`).join('')}</select></label>
+      <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="sound" value="1" style="width:auto" ${g.sound ? 'checked' : ''}> صوت النباح</label>
+      <div class="mut" style="font-size:13px;margin:6px 0 4px">معفيين (الكلب مايقربش منهم):</div>
+      <div class="chips">${users.map(u => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="ex" value="${u.id}" ${g.exempt.includes(u.id) ? 'checked' : ''} style="width:auto"> ${esc(u.name || 'مستخدم')}</label>`).join('')}</div>`,
+      f => setDoc(doc(db, 'config', 'app'), { guard: { on: !!f.get('on'), name: (f.get('name') || '').trim().slice(0, 20) || 'روكي', limit: Math.max(0, +f.get('limit') || 0), days: Math.max(0, Math.floor(+f.get('days') || 0)),
+        mode: f.get('mode') === 'warn' ? 'warn' : 'block', warn: +f.get('warn') || 0.7, scope: f.get('scope') === 'payer' ? 'payer' : 'all', startHour: +f.get('startHour') || 0, sound: !!f.get('sound'), exempt: f.getAll('ex').slice(0, 100) } }, { merge:true }), 'حفظ'); },
+  gdPass: () => modal('🎫 تصريح مرور النهارده', `<p class="mut" style="margin-top:0;font-size:13px">الكلب هيسيب الشخص ده يطلب النهارده بس، حتى لو عليه فلوس.</p>
+      <label>لمين<select name="u" required>${userOptions('')}</select></label>`,
+    f => { const u = f.get('u'); if (!u) return; return setDoc(doc(db, 'config', 'app'), { guard: { passes: { [u]: todayStr() } } }, { merge:true }).then(() => toast(`${uname(u)} معاه تصريح النهارده 🎫`)); }, 'ادّيله تصريح'),
+});
+// كل طرق إضافة طلب بتعدّي على الكلب
+for (const k of ['addItem', 'quick', 'repeatLast']){ const f = A[k]; if (f) A[k] = (id, ...r) => guardGate(id, () => f(id, ...r)); }
+{ const f = A.qty; if (f) A.qty = (oid, x, ...r) => +(String(x || '').split('|')[1]) > 0 ? guardGate(oid, () => f(oid, x, ...r)) : f(oid, x, ...r); }
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
