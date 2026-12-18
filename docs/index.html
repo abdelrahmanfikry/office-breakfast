@@ -177,58 +177,55 @@ pre.sum{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 .gwatch.blk{background:var(--badbg);color:var(--bad)}
 .gwatch svg{flex:0 0 46px}
 .gwatch.blk svg{animation:gdShake .5s linear infinite}
-/* روكي المتحرك في الصفحة الرئيسية */
-.yard{position:relative;height:128px;margin-top:10px;border-radius:16px;overflow:hidden;cursor:pointer;border:1px solid var(--line);
-  background:linear-gradient(180deg,var(--pri2) 0%,var(--card) 62%,#86efac 62%,#4ade80 100%);-webkit-tap-highlight-color:transparent}
-.yard::after{content:'';position:absolute;inset:auto 0 0 0;height:6px;background:repeating-linear-gradient(90deg,#22c55e 0 6px,#16a34a 6px 9px);opacity:.6}
-.yard.s-block{background:linear-gradient(180deg,var(--badbg) 0%,var(--card) 62%,#fca5a5 62%,#f87171 100%)}
-.yard.s-sleep{background:linear-gradient(180deg,#1e293b 0%,#334155 62%,#4d7c0f 62%,#3f6212 100%)}
-.yard.s-sleep .ycap{color:#e2e8f0}
-.ycap{position:absolute;top:8px;right:12px;left:12px;font-size:13px;font-weight:700;color:var(--ink);text-align:start;z-index:2}
-.walk{position:absolute;bottom:2px;left:0;width:130px;height:84px}
-.walk .pet{width:130px;height:84px;display:block;overflow:visible}
-.ybub{position:absolute;top:-14px;left:66px;font-weight:900;font-size:15px;white-space:nowrap;color:var(--warn);opacity:0}
-.s-block .ybub{color:var(--bad);animation:pPop 1s ease-out infinite;top:-2px;left:88px}
-.s-warn .ybub{animation:pPop 2.4s ease-out infinite}
-.s-sleep .ybub{color:#cbd5e1;animation:pZz 2.2s ease-in-out infinite;left:80px}
-.pc1{fill:var(--c1)}.pc2{fill:var(--c2)}.pc3{fill:var(--c3)}.pc4{fill:var(--c4)}.ps2{stroke:var(--c2)}
-.pet .tl,.pet .lg,.pet .hd,.pet .ear,.pet .eye,.pet .bob,.pet .ball{transform-box:view-box}
-.pet .tl{transform-origin:26px 40px}.pet .hd{transform-origin:82px 38px}.pet .ear{transform-origin:80px 16px}.pet .eye{transform-origin:90px 23.5px}
-.pet .lg1{transform-origin:34.5px 48px}.pet .lg2{transform-origin:43.5px 50px}.pet .lg3{transform-origin:67.5px 48px}.pet .lg4{transform-origin:75.5px 50px}
-.pet .tongue,.pet .teeth,.pet .brow,.pet .ball{display:none}
-/* بيلعب */
-.s-play .walk{animation:pRun 9s linear infinite}.s-play .pet{animation:pFlip 9s steps(1) infinite}
-.s-play .lg1,.s-play .lg4{animation:pLeg .28s ease-in-out infinite alternate}.s-play .lg2,.s-play .lg3{animation:pLeg .28s ease-in-out infinite alternate-reverse}
-.s-play .bob{animation:pBob .28s ease-in-out infinite}.s-play .tl{animation:pWag .18s ease-in-out infinite alternate}
-.s-play .tongue,.s-play .ball{display:block}.s-play .ball{animation:pBall .56s cubic-bezier(.3,0,.7,1) infinite}
-.s-play .ear{animation:pEar .28s ease-in-out infinite alternate}
-/* بيشمشم */
-.s-warn .walk{animation:pRun 20s linear infinite}.s-warn .pet{animation:pFlip 20s steps(1) infinite}
-.s-warn .lg1,.s-warn .lg4{animation:pLeg .7s ease-in-out infinite alternate}.s-warn .lg2,.s-warn .lg3{animation:pLeg .7s ease-in-out infinite alternate-reverse}
-.s-warn .hd{animation:pSniff 1.4s ease-in-out infinite}.s-warn .tl{transform:rotate(-8deg)}.s-warn .brow{display:block}.s-warn .ear{transform:rotate(-18deg)}
-/* واقف ينبح */
-.s-block .walk,.s-sleep .walk{left:calc(50% - 65px)}
-.s-block .hd{animation:pBark .5s ease-in-out infinite}.s-block .bob{animation:pShake .5s linear infinite}
-.s-block .tl{transform:rotate(-30deg)}.s-block .teeth,.s-block .brow{display:block}.s-block .eye circle:first-child{fill:#dc2626}.s-block .ear{transform:rotate(-30deg)}
+/* روكي المتحرك: بيلف في الشاشة */
+.petw{position:fixed;left:0;bottom:58px;width:120px;height:83px;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .25s;will-change:transform;user-select:none}
+.petw.away{opacity:0;pointer-events:none}
+.petw .pflip{width:120px;height:83px;transition:transform .18s}
+.petw .pet{width:120px;height:83px;display:block;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+.pshadow{position:absolute;left:22px;right:16px;bottom:2px;height:8px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.28),rgba(0,0,0,0) 70%)}
+.pbub{position:absolute;bottom:84px;left:50%;transform:translateX(-50%) scale(.6);background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.15);
+  border-radius:14px;padding:5px 11px;font-size:13px;font-weight:800;white-space:nowrap;opacity:0;pointer-events:none;transition:.2s}
+.pbub::after{content:'';position:absolute;top:100%;left:50%;margin-left:-6px;border:6px solid transparent;border-top-color:var(--card)}
+.pbub.on{opacity:1;transform:translateX(-50%) scale(1)}
+.m-block .pbub{background:#b42318;color:#fff;border-color:#b42318}.m-block .pbub::after{border-top-color:#b42318}
+.pc1{fill:var(--c1)}.pc2{fill:var(--c2)}.pc3{fill:var(--c3)}.pc4{fill:var(--c4)}
+.pet .tl,.pet .lg,.pet .hd,.pet .ear,.pet .eye,.pet .bob{transform-box:view-box}
+.pet .tl{transform-origin:44px 56px}.pet .hd{transform-origin:112px 58px}.pet .ear{transform-origin:127px 22px}.pet .eye{transform-origin:137px 29.5px}
+.pet .lgB1{transform-origin:53px 64px}.pet .lgB2{transform-origin:51px 66px}.pet .lgF1{transform-origin:98px 70px}.pet .lgF2{transform-origin:104px 70px}
+.pet .tongue,.pet .teeth,.pet .brow{display:none}
+.pet .eye{animation:pBlink 4.5s infinite}
+/* مشي وجري */
+.a-walk .lgB1,.a-walk .lgF2{animation:pLeg .5s ease-in-out infinite alternate}.a-walk .lgB2,.a-walk .lgF1{animation:pLeg .5s ease-in-out infinite alternate-reverse}
+.a-walk .bob{animation:pBob .5s ease-in-out infinite}.a-walk .tl{animation:pWag .45s ease-in-out infinite alternate}
+.a-run .lgB1,.a-run .lgF2{animation:pLegR .26s ease-in-out infinite alternate}.a-run .lgB2,.a-run .lgF1{animation:pLegR .26s ease-in-out infinite alternate-reverse}
+.a-run .bob{animation:pGallop .26s ease-in-out infinite}.a-run .tl{transform:rotate(-30deg)}.a-run .ear{transform:rotate(-22deg)}.a-run .tongue{display:block}
+/* واقف يلعب */
+.a-idle .tl{animation:pWag .16s ease-in-out infinite alternate}.a-idle .tongue{display:block}.a-idle .hd{animation:pTilt 3.2s ease-in-out infinite}
+.a-sniff .hd{animation:pSniff 1.1s ease-in-out infinite}.a-sniff .tl{animation:pWag .5s ease-in-out infinite alternate}
+/* بيشمشم بتحذير */
+.m-warn .brow{display:block}.m-warn .tl{animation:none;transform:rotate(-6deg)}.m-warn .ear{transform:rotate(-14deg)}
+/* بينبح */
+.a-bark .hd{animation:pBark .45s ease-in-out infinite}.a-bark .bob{animation:pShake .45s linear infinite}
+.m-block .teeth,.m-block .brow{display:block}.m-block .tongue{display:none!important}.m-block .eye ellipse{fill:#dc2626}.m-block .tl{animation:none;transform:rotate(-24deg)}.m-block .ear{transform:rotate(10deg)}
 /* نايم */
-.s-sleep .bob{transform:translateY(13px)}.s-sleep .lg{transform:scaleY(.3)}.s-sleep .eye{transform:scaleY(.12)}
-.s-sleep .hd{transform:rotate(14deg)}.s-sleep .tl{transform:rotate(70deg)}.s-sleep .pet{animation:pBreath 3s ease-in-out infinite}
-.yard.jump .walk{animation-play-state:paused}.yard.jump .pet{animation:pJump .6s ease-out}
-@keyframes pRun{0%{left:0}50%{left:calc(100% - 130px)}100%{left:0}}
-@keyframes pFlip{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(-1)}}
-@keyframes pLeg{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
-@keyframes pBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes pWag{from{transform:rotate(-28deg)}to{transform:rotate(22deg)}}
-@keyframes pEar{from{transform:rotate(0)}to{transform:rotate(-14deg)}}
-@keyframes pBall{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
-@keyframes pSniff{0%,100%{transform:rotate(0)}50%{transform:rotate(16deg)}}
-@keyframes pBark{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg)}60%{transform:rotate(5deg)}}
+.a-sleep .bob{transform:translateY(17px)}.a-sleep .lg{transform:scaleY(.28)}.a-sleep .eye{animation:none;transform:scaleY(.1)}
+.a-sleep .hd{transform:translateY(6px) rotate(10deg)}.a-sleep .tl{transform:rotate(75deg)}.a-sleep .pet{animation:pBreath 3s ease-in-out infinite}
+.a-sleep::before{content:'z Z z';position:absolute;top:-6px;right:6px;font-weight:900;font-size:15px;color:var(--mut);animation:pZz 2.4s ease-in-out infinite}
+.petw.jump .pet{animation:pJump .6s ease-out}
+@keyframes pLeg{from{transform:rotate(18deg)}to{transform:rotate(-18deg)}}
+@keyframes pLegR{from{transform:rotate(32deg)}to{transform:rotate(-32deg)}}
+@keyframes pBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes pGallop{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-3deg)}}
+@keyframes pWag{from{transform:rotate(-22deg)}to{transform:rotate(16deg)}}
+@keyframes pTilt{0%,60%,100%{transform:rotate(0)}70%,85%{transform:rotate(-9deg)}}
+@keyframes pSniff{0%,100%{transform:rotate(14deg)}50%{transform:rotate(22deg)}}
+@keyframes pBark{0%,100%{transform:rotate(0)}30%{transform:rotate(-12deg)}60%{transform:rotate(4deg)}}
 @keyframes pShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+@keyframes pBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes pBreath{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
-@keyframes pJump{0%,100%{transform:translateY(0)}40%{transform:translateY(-30px) rotate(-8deg)}}
-@keyframes pPop{0%{opacity:0;transform:scale(.5)}20%{opacity:1;transform:scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
-@keyframes pZz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(10px,-10px)}}
-@media (prefers-reduced-motion:reduce){.yard *{animation-duration:3s!important}}
+@keyframes pJump{0%,100%{transform:translateY(0)}40%{transform:translateY(-34px)}}
+@keyframes pZz{0%{opacity:0;transform:translate(0,6px)}40%{opacity:1}100%{opacity:0;transform:translate(8px,-12px)}}
+@media (prefers-reduced-motion:reduce){.petw *{animation-duration:2.5s!important}}
 /* شاشة الإعدادات */
 .gset .gsec{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:var(--bg)}
 .gset h4{margin:0 0 8px;font-size:14px}
@@ -2282,7 +2279,23 @@ function gdGrowl(sec = 1.4){
     f.type = 'lowpass'; f.frequency.value = 420; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .15); g.gain.linearRampToValueAtTime(0, t + sec);
     o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); lfo.start(t); o.stop(t + sec); lfo.stop(t + sec); }catch{}
 }
+// نباح حقيقي متسجّل (Wikimedia Commons — Amada44، رخصة CC BY-SA 3.0) — ولو ماتحمّلش بنرجع للصوت المتولّد
+const GD_SND = { a:'https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a2/Barking_of_a_dog.ogg/Barking_of_a_dog.ogg.mp3',
+  c:'https://upload.wikimedia.org/wikipedia/commons/transcoded/5/58/Barking_of_a_dog_2.ogg/Barking_of_a_dog_2.ogg.mp3' };
+const GD_SEG = { happy:['a', [[0.14, 0.5], [1.1, 1.45], [1.8, 2.2]]], angry:['c', [[0, 0.48], [0.6, 0.98], [1.42, 1.9], [2.35, 2.88], [3.32, 3.85]]] };
+const gdBufs = {};
+const gdLoad = k => (gdBufs[k] ??= fetch(GD_SND[k]).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => gdCtx().decodeAudioData(b)).catch(() => { delete gdBufs[k]; return null; }));
 function gdBark(delay = 0, pitch = 1){
+  let ac; try { ac = gdCtx(); if (ac.state === 'suspended') ac.resume(); } catch { return; }
+  const [k, segs] = GD_SEG[pitch > 1.2 ? 'happy' : 'angry'], at = ac.currentTime + delay;
+  gdLoad(k).then(buf => {
+    if (!buf) return gdSynth(Math.max(0, at - ac.currentTime), pitch);
+    const [x, y] = pick(segs), src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf; src.playbackRate.value = pitch > 1.2 ? 1.05 : pitch < 1 ? 0.88 : 1; g.gain.value = 0.9;
+    src.connect(g); g.connect(ac.destination); src.start(Math.max(ac.currentTime, at), x, y - x);
+  });
+}
+function gdSynth(delay = 0, pitch = 1){
   try{ const ac = gdCtx(), t = ac.currentTime + delay, len = .18, buf = ac.createBuffer(1, ac.sampleRate * len, ac.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2);
     const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), o = ac.createOscillator(), og = ac.createGain();
@@ -2330,7 +2343,7 @@ function openGuard(st, next){
     <div class="gp">${pl >= 4 ? `${esc(g.name)} زهق منك وعمل لك بلوك من الاستعطاف النهارده 😤` : ''}</div>
     <div class="gf">${bark ? 'الكلب في وضع التحذير — هيسيبك تطلب المرة دي' : `الكلب هيسيبك أول ما الدين ينزل تحت ${money(g.limit)}${+g.days ? ` وماتبقاش عليك فلوس من أكتر من ${g.days} يوم` : ''}`}</div>
   </div>`;
-  if (g.sound){ gdGrowl(st.fer >= 3 ? 2 : 1.4); const n = st.fer >= 3 ? 5 : 3; for (let i = 0; i < n; i++) gdBark(.5 + i * .3, st.fer >= 3 ? .8 : 1); }
+  if (g.sound){ gdGrowl(st.fer >= 3 ? 2 : 1.4); const n = st.fer >= 3 ? 4 : 2; for (let i = 0; i < n; i++) gdBark(.45 + i * .5, st.fer >= 3 ? .8 : 1); }
   setTimeout(gdFx, 450);
   // عدّاد مرات المنع في الشهر (لقب «زبون الكلب الدائم»)
   if (!bark){ const ym = todayStr().slice(0, 7), h = S.users[me()]?.guardHits || {}, n = h.m === ym ? (+h.n || 0) + 1 : 1;
@@ -2345,32 +2358,89 @@ function guardGate(oid, fn){
 }
 // كارت البيت: تحذير بدري / الكلب مستنيك / حد سلّط عليك الكلب
 const GD_COLORS = { brown:['#8b5a3c','#6b4429','#c8956b','#4a2c18','بني'], black:['#3a3a3a','#242424','#9c8a78','#151515','أسود'], gold:['#d9a44e','#b8862f','#f3dcab','#9a6a24','دهبي'], white:['#f4eee4','#d8cfc0','#fffaf2','#b9a68d','أبيض'], gray:['#8a8f98','#6b7079','#cfd3d8','#4b5058','رمادي'] };
-// روكي المتحرك: بيجري ويلعب · بيشمشم · واقف ينبح · نايم
-function petSvg(){ return `<svg class="pet" viewBox="0 0 130 84" aria-hidden="true">
+// روكي المتحرك: بيلف في الشاشة كلها — بيلعب · بيشمشم · بينبح · نايم
+function petSvg(){ return `<svg class="pet" viewBox="0 0 160 110" aria-hidden="true">
+  <defs><linearGradient id="pgB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
   <g class="bob">
-    <g class="tl"><path d="M26 40 Q12 30 10 16" class="ps2" stroke-width="7" fill="none" stroke-linecap="round"/></g>
-    <g class="lg lg1"><rect x="31" y="48" width="7" height="24" rx="3.5" class="pc2"/></g>
-    <g class="lg lg3"><rect x="64" y="48" width="7" height="24" rx="3.5" class="pc2"/></g>
-    <ellipse cx="50" cy="44" rx="28" ry="15" class="pc1"/>
-    <ellipse cx="53" cy="51" rx="18" ry="6.5" class="pc3"/>
-    <g class="lg lg2"><rect x="40" y="50" width="7" height="23" rx="3.5" class="pc1"/></g>
-    <g class="lg lg4"><rect x="72" y="50" width="7" height="23" rx="3.5" class="pc1"/></g>
+    <g class="tl"><path d="M42 58 C30 52 23 40 27 25 C29 20 35 21 35 27 C34 38 38 48 47 54 Z" class="pc2"/><path d="M27 25 C29 20 35 21 35 27 C33 28 29 28 27 25 Z" class="pc3"/></g>
+    <g class="lg lgB2"><path d="M46 66 C44 78 46 88 47 98 L55 98 C56 88 56 78 58 68 Z" class="pc2"/><ellipse cx="51" cy="100" rx="6" ry="3.5" class="pc4"/></g>
+    <g class="lg lgF2"><path d="M100 70 L100 98 L108 98 L108 70 Z" class="pc2"/><ellipse cx="104" cy="100" rx="6" ry="3.5" class="pc4"/></g>
+    <path d="M38 62 C38 47 56 41 80 42 C100 43 114 47 120 58 C124 68 116 80 96 82 L60 82 C46 81 38 74 38 62 Z" fill="url(#pgB)"/>
+    <path d="M48 50 C60 42 92 41 108 48 C100 55 70 57 48 56 Z" class="pc4" opacity=".5"/>
+    <path d="M58 80 C70 85 92 85 104 78 C98 73 66 73 58 80 Z" class="pc3"/>
+    <g class="lg lgB1"><ellipse cx="53" cy="67" rx="14" ry="13" fill="url(#pgB)"/><path d="M48 74 L47 98 L57 98 L61 75 Z" fill="url(#pgB)"/><ellipse cx="52" cy="100" rx="7" ry="4" class="pc3"/></g>
+    <g class="lg lgF1"><path d="M93 70 C92 80 93 90 93 98 L102 98 C102 90 103 80 104 70 Z" fill="url(#pgB)"/><ellipse cx="97.5" cy="100" rx="7" ry="4" class="pc3"/></g>
+    <path d="M108 50 C122 54 124 70 112 81 C107 72 104 60 108 50 Z" class="pc3"/>
     <g class="hd">
-      <path d="M68 42 Q72 26 82 22 L90 40 Z" class="pc1"/>
-      <path d="M73 37 Q80 45 89 40" stroke="#dc2626" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="81" cy="43.5" r="2.4" fill="#eab308"/>
-      <circle cx="86" cy="27" r="15" class="pc1"/>
-      <ellipse cx="100" cy="33" rx="11" ry="8" class="pc3"/>
-      <circle cx="109.5" cy="30" r="3.4" fill="#1a1a1a"/>
-      <g class="eye"><circle cx="90" cy="23.5" r="2.8" fill="#1a1a1a"/><circle cx="91" cy="22.5" r=".9" fill="#fff"/></g>
-      <path class="brow" d="M85 17.5 L95 20.5" stroke="#1a1a1a" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M96 38 Q102 41 108 37" stroke="#3b2414" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <path class="tongue" d="M100 39.5 q2 9 6.5 0.5 z" fill="#f472b6"/>
-      <g class="teeth" fill="#fff"><path d="M99 37.5 l1.5 4 l1.5 -4z"/><path d="M104 37.5 l1.5 4 l1.5 -4z"/></g>
-      <g class="ear"><path d="M80 14 Q69 17 71 36 Q80 30 85 16 Z" class="pc4"/></g>
+      <path d="M104 57 C106 44 114 36 124 34 L133 48 C127 55 118 60 110 63 Z" fill="url(#pgB)"/>
+      <path d="M108 54 C114 63 124 63 131 52" stroke="#b91c1c" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="119.5" cy="61.5" r="3.2" fill="#eab308" stroke="#a16207" stroke-width=".8"/>
+      <path d="M117 27 L120 6 L131 22 Z" class="pc4"/>
+      <ellipse cx="130" cy="34" rx="17" ry="15" fill="url(#pgB)"/>
+      <path d="M135 31 C146 29 156 33 157.5 39.5 C158 46 150 49 140 48 C133 47 131 37 135 31 Z" class="pc3"/>
+      <ellipse cx="134" cy="41" rx="7" ry="5" class="pc3" opacity=".8"/>
+      <ellipse cx="155" cy="36.5" rx="4.2" ry="3.3" fill="#1b1b1b"/><ellipse cx="154" cy="35.4" rx="1.4" ry=".9" fill="#fff" opacity=".7"/>
+      <path d="M141 45.5 Q148 48.5 155 43.5" stroke="#3b2a20" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <path class="tongue" d="M145 46.5 C145.5 55 152.5 56 152 46.5 Z" fill="#f472b6"/>
+      <g class="teeth" fill="#fff"><path d="M144.5 46 l1.6 4 l1.6 -4.2z"/><path d="M150.5 45 l1.6 4 l1.6 -4.4z"/></g>
+      <g class="eye"><ellipse cx="137" cy="29.5" rx="3.6" ry="3.1" fill="#1b1b1b"/><circle cx="138.3" cy="28.3" r="1.15" fill="#fff"/></g>
+      <path class="brow" d="M131 23 L141.5 25.8" stroke="#1b1b1b" stroke-width="2.4" stroke-linecap="round"/>
+      <g class="ear"><path d="M121 24 L126 1.5 L138 20 Z" fill="url(#pgB)"/><path d="M124.5 20 L127 8 L133.5 18.5 Z" class="pc3" opacity=".75"/></g>
     </g>
   </g>
-  <g class="ball"><circle cx="124" cy="73" r="5.5" fill="#f59e0b"/><path d="M118.5 73 h11" stroke="#fff" stroke-width="1.3"/></g>
 </svg>`; }
+// المحرّك: الكلب بيختار مكان يروحله، يقف، يشمشم، ينبح… حسب حالة حسابك
+const PET = { el:null, x:-1, dir:1, tx:0, act:'idle', until:0, mode:'play', speed:60, last:0, bubT:0, raf:0 };
+const PET_W = 120;
+function petEnsure(){
+  if (PET.el && document.body.contains(PET.el)) return PET.el;
+  const el = document.createElement('div'); el.id = 'pet'; el.className = 'petw'; el.dataset.act = 'gdPet';
+  el.innerHTML = `<div class="pshadow"></div><div class="pflip">${petSvg()}</div><div class="pbub"></div>`;
+  document.body.appendChild(el); PET.el = el;
+  if (!PET.raf) PET.raf = requestAnimationFrame(petLoop);
+  return el;
+}
+function petSay(t, ms = 1600){ const b = PET.el?.querySelector('.pbub'); if (!b) return; b.textContent = t; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); clearTimeout(PET.bubT); PET.bubT = setTimeout(() => b.classList.remove('on'), ms); }
+// كل ما الصفحة تترسم: نحدّث حالة الكلب ولونه
+function petSync(){
+  const g = guardCfg(), ready = S.me && ['users','orders','items','transfers','config'].every(k => S.loaded?.[k]);
+  if (!ready || g.pet === false){ if (PET.el) PET.el.style.display = 'none'; return; }
+  const el = petEnsure(), st = guardState(null), c = GD_COLORS[g.color] || GD_COLORS.brown;
+  let mode = 'play';
+  if (g.on && !st.pass){ if (st.asleep && st.amt > EPS) mode = 'sleep'; else if (st.asleep) mode = 'sleep'; else if (st.level === 'block' || st.level === 'bark') mode = 'block'; else if (st.level === 'warn') mode = 'warn'; }
+  if (mode !== PET.mode){ PET.mode = mode; PET.until = 0; }
+  el.style.display = ''; el.style.setProperty('--c1', c[0]); el.style.setProperty('--c2', c[1]); el.style.setProperty('--c3', c[2]); el.style.setProperty('--c4', c[3]);
+  el.title = `${g.name} — دوس عليه`;
+}
+function petLoop(ts){
+  PET.raf = requestAnimationFrame(petLoop);
+  const el = PET.el; if (!el || el.style.display === 'none' || document.hidden){ PET.last = ts; return; }
+  const dt = Math.min(0.05, (ts - (PET.last || ts)) / 1000); PET.last = ts;
+  const W = document.documentElement.clientWidth, nav = document.querySelector('nav.tabs'), fab = document.querySelector('.fab')?.getBoundingClientRect();
+  // مايدخلش تحت زرار «طلبية جديدة»
+  const maxX = Math.max(0, (fab && fab.width && fab.left > W / 2 ? fab.left - 4 : W - 6) - PET_W);
+  el.style.bottom = ((nav?.offsetHeight || 0) + 2) + 'px';
+  const covered = !$('#modal')?.classList.contains('hidden') || $('#gd.on');
+  if (PET.x < 0) PET.x = Math.random() * maxX;
+  const m = PET.mode, now = ts, g = guardCfg();
+  if (now > PET.until){ // قرار جديد
+    if (m === 'sleep'){ PET.act = 'sleep'; PET.tx = 8; PET.until = now + 1e9; }
+    else if (m === 'block'){ const mid = maxX / 2; if (Math.abs(PET.x - mid) > 8){ PET.act = 'walk'; PET.tx = mid; PET.speed = 90; PET.until = now + 8000; } else { PET.act = 'bark'; PET.until = now + 2600; petSay(pick(['هَوْ! هَوْ!', 'هَوْ!', 'ادفع الأول!', 'جررر… هَوْ!'])); if (g.sound && Math.random() < .25) gdBark(0, 1); } }
+    else if (m === 'warn'){ if (PET.act === 'walk'){ PET.act = 'sniff'; PET.until = now + 2000 + Math.random() * 2500; if (Math.random() < .5) petSay('جررر…'); } else { PET.act = 'walk'; PET.speed = 38; PET.tx = Math.random() * maxX; PET.until = now + 15000; } }
+    else { const r = Math.random();
+      if (PET.act === 'walk' || PET.act === 'run'){ PET.act = r < .25 ? 'sniff' : 'idle'; PET.until = now + 1500 + Math.random() * 3000; if (Math.random() < .25) petSay(pick(['هوهو! 🐾', '🎾؟', 'أنا هنا 👋', 'مين جاب طعمية؟', '❤️'])); }
+      else { PET.act = r < .4 ? 'run' : 'walk'; PET.speed = PET.act === 'run' ? 170 : 70; PET.tx = Math.random() * maxX; PET.until = now + 15000; } }
+  }
+  if (PET.act === 'walk' || PET.act === 'run' || (PET.act === 'sleep' && Math.abs(PET.x - PET.tx) > 4)){
+    const d = PET.tx - PET.x; if (Math.abs(d) < 3){ if (PET.act !== 'sleep') PET.until = 0; }
+    else { PET.dir = d > 0 ? 1 : -1; PET.x += PET.dir * Math.min(Math.abs(d), (PET.act === 'sleep' ? 60 : PET.speed) * dt); }
+  }
+  PET.x = Math.min(Math.max(PET.x, 0), maxX);
+  const moving = (PET.act === 'walk' || PET.act === 'run' || PET.act === 'sleep') && Math.abs(PET.tx - PET.x) >= 3;
+  const cls = `petw m-${m} a-${moving ? (PET.act === 'run' ? 'run' : 'walk') : PET.act}${covered ? ' away' : ''}${el.classList.contains('jump') ? ' jump' : ''}`;
+  if (el.className !== cls) el.className = cls;
+  el.style.transform = `translateX(${PET.x.toFixed(1)}px)`;
+  el.querySelector('.pflip').style.transform = `scaleX(${PET.dir})`;
+}
 function vGuardHome(){
   const g = guardCfg(); if (!me()) return '';
   const st = guardState(null), mine = mySettle(), now = Date.now();
@@ -2385,10 +2455,7 @@ function vGuardHome(){
   else if (st.asleep) { cls = 's-sleep'; cap = `${nm} نايم لحد الساعة ${g.startHour} 💤`; bub = 'Z z z'; }
   else if (blk) { cls = 's-block'; cap = `${nm} واقف على الباب! عليك ${money(st.amt)}${st.level === 'bark' ? ' (لسه بيحذّر)' : ''}`; bub = 'هَوْ! هَوْ!'; }
   else if (st.level === 'warn') { cls = 's-warn'; cap = `${nm} بيشمشم… ${+g.limit ? Math.round(st.amt / g.limit * 100) + '% من الحد' : 'خلي بالك'}`; bub = 'جررر…'; }
-  if (g.pet !== false){ const c = GD_COLORS[g.color] || GD_COLORS.brown;
-    h += `<div class="yard ${cls}" data-act="gdPet" style="--c1:${c[0]};--c2:${c[1]};--c3:${c[2]};--c4:${c[3]}" title="دوس على ${nm}">
-      <div class="ycap">${cap}</div><div class="walk"><div class="ybub">${bub}</div>${petSvg()}</div></div>`; }
-  else if (blk) h += `<div class="gwatch blk">${miniDog()}<span>${cap}</span></div>`;
+  if (blk) h += `<div class="gwatch blk">${miniDog()}<span>${cap}</span></div>`;
   else if (st.level === 'warn') h += `<div class="gwatch">${miniDog()}<span>${cap}</span></div>`;
   // فرحة السداد: كان ممنوع وبقى مسموح
   const was = LS.get('ob_gdblk') === '1';
@@ -2440,10 +2507,10 @@ Object.assign(A, {
     pushSend(`🐕 ${g.name} جايلك!`, `${uname(me())} سلّط عليك ${g.name} — عليك ليه ${money(mine[uid])}`, '#money', [uid], 'guard');
     toast(`${g.name} اتطلق على ${uname(uid)} 🐕💨`); },
   gdToggle: () => setDoc(doc(db, 'config', 'app'), { guard: { on: !guardCfg().on } }, { merge:true }),
-  gdPet: () => { const y = $('.yard'); if (!y) return; const g = guardCfg(), k = ['s-play','s-warn','s-block','s-sleep'].find(c => y.classList.contains(c)) || 's-play';
-    y.classList.remove('jump'); void y.offsetWidth; y.classList.add('jump'); setTimeout(() => y.classList.remove('jump'), 700);
+  gdPet: () => { const y = PET.el; if (!y) return; const g = guardCfg(), k = { play:'s-play', warn:'s-warn', block:'s-block', sleep:'s-sleep' }[PET.mode] || 's-play';
+    y.classList.add('jump'); setTimeout(() => y.classList.remove('jump'), 650);
     if (g.sound && k !== 's-sleep'){ k === 's-block' ? (gdGrowl(.8), gdBark(.2), gdBark(.45)) : (gdBark(0, 1.4), gdBark(.22, 1.5)); }
-    toast(pick(GD_PET[k]).replace('روكي', g.name)); },
+    petSay(pick(GD_PET[k]).replace('روكي', g.name), 2200); if (PET.mode === 'play'){ PET.act = 'idle'; PET.until = performance.now() + 2500; } },
   gdSet: () => { const g = guardCfg(), users = Object.values(S.users).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
     const seg = (name, cur, opts) => `<div class="gseg">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}" ${String(cur) === String(v) ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
     const sw = (name, on, label, sub) => `<label class="gsw"><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" name="${name}" value="1" ${on ? 'checked' : ''}><i></i></label>`;
@@ -2461,10 +2528,10 @@ Object.assign(A, {
       <div class="gsec"><h4>⏰ مهلة الصبح</h4><div class="mut" style="font-size:12px;margin:-4px 0 6px">قبل الساعة دي الكلب نايم ومابيمنعش</div>
         ${seg('startHour', +g.startHour || 0, [[0, 'صاحي على طول'], [9, '9'], [10, '10'], [11, '11'], [12, '12']])}</div>
       <div class="gsec"><h4>🎨 الشكل والصوت</h4>
-        ${sw('pet', g.pet !== false, 'يظهر في الصفحة الرئيسية', 'الكلب المتحرك اللي بيلعب')}
+        ${sw('pet', g.pet !== false, 'الكلب المتحرك يظهر', 'بيلف في الشاشة ويلعب — ودوس عليه')}
         <div class="mut" style="font-size:12px;margin:8px 0 6px">لون الكلب:</div>
         <div class="gcolors">${Object.entries(GD_COLORS).map(([k, c]) => `<label title="${c[4]}"><input type="radio" name="color" value="${k}" ${(g.color || 'brown') === k ? 'checked' : ''}><span style="background:${c[0]}"></span><small>${c[4]}</small></label>`).join('')}</div>
-        ${sw('sound', g.sound, 'صوت النباح', '')}</div>
+        ${sw('sound', g.sound, 'صوت النباح', 'نباح حقيقي متسجّل')}<div class="mut" style="font-size:11px;margin-top:4px">الصوت: Amada44 على Wikimedia Commons — CC BY-SA 3.0</div></div>
       <div class="gsec"><h4>😇 معفيين</h4><div class="mut" style="font-size:12px;margin:-4px 0 6px">الكلب مايقربش منهم خالص</div>
         <div class="chips">${users.map(u => `<label class="chip" style="cursor:pointer"><input type="checkbox" name="ex" value="${u.id}" ${g.exempt.includes(u.id) ? 'checked' : ''} style="width:auto"> ${esc(u.name || 'مستخدم')}</label>`).join('')}</div></div>
     </div>`,
@@ -2476,6 +2543,9 @@ Object.assign(A, {
       <label>لمين<select name="u" required>${userOptions('')}</select></label>`,
     f => { const u = f.get('u'); if (!u) return; return setDoc(doc(db, 'config', 'app'), { guard: { passes: { [u]: todayStr() } } }, { merge:true }).then(() => toast(`${uname(u)} معاه تصريح النهارده 🎫`)); }, 'ادّيله تصريح'),
 });
+document.addEventListener('pointerdown', () => { if (guardCfg().sound){ try { gdCtx(); gdLoad('a'); gdLoad('c'); } catch {} } }, { once:true });
+// الكلب المتحرك بيتحدّث مع كل رسم للصفحة
+{ const _dr = doRender; doRender = function(){ _dr(); try { petSync(); } catch (e) { console.warn(e); } }; }
 // كل طرق إضافة طلب بتعدّي على الكلب
 for (const k of ['addItem', 'quick', 'repeatLast']){ const f = A[k]; if (f) A[k] = (id, ...r) => guardGate(id, () => f(id, ...r)); }
 { const f = A.qty; if (f) A.qty = (oid, x, ...r) => +(String(x || '').split('|')[1]) > 0 ? guardGate(oid, () => f(oid, x, ...r)) : f(oid, x, ...r); }
