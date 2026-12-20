@@ -39,7 +39,7 @@ service cloud.firestore {
       let ci = c.get('items', []);
       let catOk = !(d.name in cm) || cm[d.name] == 0 || cm[d.name] == d.price;
       return isAdmin()
-        || (exists(cfg()) && get(cfg()).data.get('freeItems', false) == true)
+        || (!exists(cfg()) || get(cfg()).data.get('freeItems', true) != false)
         || (o.get('splitExp', false) == true && o.get('payerUid', '') == request.auth.uid)
         || (ri.size() > 0 ? (!('menu' in r) || (d.name in rm && (rm[d.name] == d.price || (rm[d.name] == 0 && catOk))))
                           : (ci.size() == 0 || !('menu' in c) || (d.name in cm && (cm[d.name] == 0 || cm[d.name] == d.price))));
