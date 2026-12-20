@@ -246,6 +246,56 @@ pre.sum{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
 .gcolors input{position:absolute;opacity:0;width:1px;height:1px}
 .gcolors span{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 .gcolors input:checked + span{box-shadow:0 0 0 3px var(--pri)}.gcolors small{font-size:11px;color:var(--mut)}
+/* ===== ✨ الرئيسية الجديدة + الإعدادات + صور 3D ===== */
+.hgreet{display:flex;align-items:center;justify-content:space-between;margin:-12px -16px 0;padding:14px 20px 74px;background:linear-gradient(160deg,#ff8f3d,#ff6a3d);color:#fff;border-radius:0 0 30px 30px}
+.hgreet small{display:block;color:#fff;opacity:.85;font-size:13px}.hgreet b{font-size:21px;font-weight:800}
+.hgreet .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.25);color:#fff;font-weight:800;font-size:18px;text-decoration:none}
+.hero{position:relative;display:flex;align-items:center;gap:12px;padding:18px;border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 14px 30px rgba(255,106,61,.2)}
+.hgreet+.hero{margin:-60px 4px 0}
+.hero .hl{flex:1;min-width:0}.hero small{display:block;color:var(--mut);font-size:13px}
+.hero .hl>b{display:block;font-size:28px;line-height:1.25;font-weight:800;color:#14833b}.hero.owe .hl>b{color:#e0431b}
+.hero .hbtn{background:#1d1410;color:#fff;border:0;font:inherit;font-weight:800;border-radius:14px;padding:10px 16px;min-height:44px;white-space:nowrap;cursor:pointer;text-decoration:none;display:inline-grid;place-items:center}
+.hsub{display:flex;gap:8px;margin-top:10px}.hsub>*{flex:1;background:#fff4ec;border-radius:12px;padding:6px 10px;text-decoration:none!important;color:inherit}
+.hsub small{font-size:11px!important}.hsub b{display:block;font-size:15px!important;line-height:1.3}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink);transition:transform .14s}
+.qa button:active{transform:scale(.95)}
+.qa button i{font-style:normal;font-size:22px;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#fff1e8}
+.qa button.on{border-color:#ff6a3d;color:#ff6a3d}
+.alerts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.alert{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--warnbg);color:var(--warn);font-weight:600;font-size:14px;text-decoration:none}
+.alert.bad{background:var(--badbg);color:var(--bad)}.alert .ai{font-size:18px}.alert .ar{margin-inline-start:auto;opacity:.6}
+.rstrip{display:flex;gap:10px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}.rstrip::-webkit-scrollbar{display:none}
+.rstrip>*{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--ink);min-width:62px;text-decoration:none}
+.rstrip i{font-style:normal;width:58px;height:58px;border-radius:18px;background:var(--card);display:grid;place-items:center;font-size:28px;box-shadow:0 6px 18px rgba(120,60,20,.08);transition:transform .15s}
+.rstrip>*:active i{transform:scale(.92)}.rstrip span{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 2px 10px}
+.sec h2{margin:0}.sec .links{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.sec .links .btn{min-height:30px;padding:3px 10px;font-size:12px;border-radius:10px}
+.moves .mv{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.moves .mv:last-child{border:0}
+.moves .mv>i{font-style:normal;width:40px;height:40px;border-radius:13px;background:var(--bg);display:grid;place-items:center;font-size:18px;flex:0 0 40px}
+.moves .mt{flex:1;min-width:0}.moves .mt b{display:block;font-size:14px}.moves .mt small{display:block;color:var(--mut);font-size:12px}.moves .mv>span{font-weight:800;white-space:nowrap}
+.card.ord{position:relative;padding-inline-start:84px;min-height:88px}
+.card.ord .oic{position:absolute;inset-inline-start:14px;top:14px;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:30px;font-style:normal;background:#fff1e8}
+.prog{height:6px;border-radius:6px;background:var(--line);margin-top:10px;overflow:hidden}.prog i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#ff6a3d,#ffb36b)}
+.progt{color:var(--mut);font-size:11.5px}
+.i3{width:72%;height:72%;object-fit:contain;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12))}
+.rstrip i .i3,.card.ord .oic .i3{width:78%;height:78%}.qa button i .i3{width:30px;height:30px}
+/* الإعدادات مقسّمة */
+.sets{margin-top:8px}
+.sgrp{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.sgrp>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sgrp>summary::-webkit-details-marker{display:none}
+.sgrp>summary .si{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff1e8;font-size:20px;flex:0 0 40px}
+.sgrp>summary .st{flex:1;min-width:0}.sgrp>summary .st b{display:block;font-size:15px}.sgrp>summary .st small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgrp>summary::after{content:'›';font-size:22px;color:var(--mut);transform:rotate(90deg);transition:transform .2s}
+.sgrp[open]>summary::after{transform:rotate(-90deg)}.sgrp[open]>summary{border-bottom:1px solid var(--line)}
+.sbody{padding:4px 16px 12px}.sitem{padding:12px 0;border-bottom:1px dashed var(--line)}.sitem:last-child{border-bottom:0}.sitem h3{margin:0 0 6px!important;font-size:15px}
+.hgrid{display:block}
+@media (min-width:900px){.hgrid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}.hside{position:sticky;top:76px}.hside .sec:first-child{margin-top:0}
+  .hgreet{margin:4px 0 0;border-radius:26px;padding:22px 24px 80px}.hgreet+.hero{margin:-62px 16px 0}.qa{gap:12px}.qa button{padding:16px 6px;font-size:13px}.qa button i{width:52px;height:52px}.rstrip i{width:66px;height:66px}}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .hsub>*{background:rgba(255,255,255,.07)}html:not([data-theme=light]) .qa button i,html:not([data-theme=light]) .sgrp>summary .si,html:not([data-theme=light]) .card.ord .oic{background:#3a1f14}}
+html[data-theme=dark] .hsub>*{background:rgba(255,255,255,.07)}html[data-theme=dark] .qa button i,html[data-theme=dark] .sgrp>summary .si,html[data-theme=dark] .card.ord .oic{background:#3a1f14}
 </style>
 </head>
 <body>
@@ -2570,6 +2620,107 @@ function usualItems(o){
   const out = its.map(it => { const m = ql.find(x => x.name === it.name); return m ? { ...it, price: +m.price || +it.price || 0 } : (itemsLocked(o) ? null : it); }).filter(Boolean);
   return out;
 }
+
+
+/* ---------- ✨ الرئيسية الجديدة (صباح الفول + المطاعم) · الإعدادات مقسّمة · صور 3D ---------- */
+const initial = n => esc((String(n || '؟').trim()[0] || '؟'));
+// الإعدادات: بدل صفحة طويلة — مجموعات بتتفتح وتتقفل
+const SET_GROUPS = [
+  ['👥', 'الأعضاء والإدارة', ['الإدارة', 'موافقة على الحسابات']],
+  ['🧾', 'الطلبيات', ['لما معاد الطلبية', 'كتابة الأصناف', 'التذكير التلقائي', 'الفاتورة الكبيرة']],
+  ['💰', 'الفلوس والحساب', ['تأكيد التحويلات', 'تبسيط الحسابات', 'دفع كاش', 'حصالة الفكة', 'كارت العفو', 'كلب الحراسة']],
+  ['📣', 'الإشعارات والإعلانات', ['الإشعارات', 'ملخص الأسبوع', 'إعلان للكل', 'تصويت']],
+  ['🎉', 'الهزار', ['العجلة', 'وضع رمضان']],
+  ['🧹', 'الصيانة', ['تنظيف البيانات', 'بداية جديدة']],
+];
+function adminGroups(html){
+  const a = html.indexOf('<h3'), z = html.lastIndexOf('</div>');
+  if (a < 0 || z < a || !html.startsWith('<div class="card">')) return html;
+  const body = html.slice(a, z), parts = [], re = /<h3[^>]*>([\s\S]*?)<\/h3>/g; let m, idx = [];
+  while ((m = re.exec(body))) idx.push([m.index, m[1].replace(/<[^>]+>/g, '').trim()]);
+  idx.forEach(([i, t], k) => parts.push({ t, h: body.slice(i, k + 1 < idx.length ? idx[k + 1][0] : body.length) }));
+  const used = new Set(), out = [];
+  for (const [ic, name, keys] of SET_GROUPS){
+    const its = parts.filter(p => !used.has(p) && keys.some(k => p.t.includes(k)));
+    its.forEach(p => used.add(p)); if (!its.length) continue;
+    out.push([ic, name, its]);
+  }
+  const rest = parts.filter(p => !used.has(p)); if (rest.length) out.push(['⚙️', 'أخرى', rest]);
+  const k = n => 'g:' + n;
+  return `<h2>⚙️ الإعدادات</h2><div class="sets">${out.map(([ic, name, its]) => `<details class="sgrp" data-k="${k(name)}" ${S.openK?.[k(name)] ? 'open' : ''}>
+    <summary><span class="si">${ic}</span><span class="st"><b>${name}</b><small>${its.map(p => esc(p.t.replace(/^[^\p{L}]+/u, ''))).join(' · ')}</small></span></summary>
+    <div class="sbody">${its.map(p => `<div class="sitem">${p.h}</div>`).join('')}</div></details>`).join('')}</div>`;
+}
+{ const _va = vAdmin; vAdmin = function(){ return adminGroups(_va()); }; }
+// يفتكر أنهي مجموعة مفتوحة (الصفحة بتترسم من أول مع كل تحديث)
+document.addEventListener('toggle', e => { const d = e.target; if (d?.matches?.('details[data-k]')) { (S.openK ??= {})[d.dataset.k] = d.open; } }, true);
+Object.assign(A, {
+  payTop: () => { const cr = Object.entries(mySettle()).filter(([, v]) => v < -EPS).sort((a, b) => a[1] - b[1])[0]; if (cr) A.payNow(cr[0], r2(-cr[1])); else location.hash = 'money'; },
+});
+// أيقونات الأكل
+const FOOD_IC = [[/فول/, '🫘'], [/طعمي|فلافل/, '🧆'], [/بطاطس/, '🍟'], [/بيض/, '🍳'], [/عيش|خبز/, '🍞'], [/جبن/, '🧀'], [/سلط|طحين/, '🥗'], [/سجق|سوسيس/, '🌭'], [/شاي|قهو|نسكاف/, '☕'], [/عصير|بيبسي|كوك/, '🥤'], [/كشري|مكرون/, '🍝'], [/فراخ|شاورم/, '🍗'], [/جمبري|سمك/, '🦐'], [/حلو|بسبوس|كنافة/, '🍰']];
+function foodIc(n){ return (FOOD_IC.find(([re]) => re.test(n || '')) || [, '🍽️'])[1]; }
+function restIc(r){ return foodIc((r?.items || [])[0]?.name || r?.name || ''); }
+const greet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الفول ☀️' : h < 17 ? 'نهارك سعيد 🌤️' : 'مساء الخير 🌙'; };
+function recentMoves(){
+  const log = []; ledger(log); const mine = log.filter(e => (e.cr === me() || e.dr === me()) && e.lb?.at).sort((a, b) => b.lb.at - a.lb.at).slice(0, 5);
+  if (!mine.length) return '';
+  return `<div class="sec"><h2>🧾 آخر الحركات</h2><div class="links"><a class="btn" href="#money">الكل</a></div></div><div class="card moves">${mine.map(e => { const plus = e.cr === me(), other = plus ? e.dr : e.cr;
+    return `<div class="mv"><i>${e.lb.ic || '•'}</i><div class="mt"><b>${esc(e.lb.t || '')}</b><small>${dayLabel(new Date(e.lb.at).toISOString().slice(0, 10))} · ${plus ? 'ليك عند' : 'عليك لـ'} ${esc(uname(other))}</small></div><span class="${plus ? 'ok' : 'bad'}">${plus ? '+' : '−'} ${r2(e.amt)}</span></div>`; }).join('')}</div>`;
+}
+function heroCard(){
+  const t = myTotals(), owe = t.owe > EPS, j = jarNow();
+  return `<div class="hero ${owe ? 'owe' : ''}">
+    <div class="hl"><small>${owe ? 'عليك للناس' : t.owed > EPS ? 'ليك عند الناس' : 'حسابك'}</small>
+      <b>${owe ? money(t.owe) : t.owed > EPS ? money(t.owed) : 'صافي ✨'}</b>
+      <div class="hsub"><a href="#money"><small>ليك</small><b>${money(t.owed)}</b></a><a href="#money"><small>عليك</small><b>${money(t.owe)}</b></a>${S.jarOn ? `<span><small>الحصالة 🐷</small><b>${money(j.total)}</b></span>` : ''}</div></div>
+    ${owe ? `<button class="hbtn" data-act="payTop">💳 ادفع</button>` : `<a class="hbtn" href="#money">التفاصيل</a>`}
+  </div>`;
+};
+vHome = function(){
+  const open = S.orders.filter(o => o.status === 'open');
+  const today = S.orders.filter(o => o.status === 'closed' && o.day === todayStr());
+  const pend = S.trAuto ? [] : S.transfers.filter(x => x.toUid === me() && !x.confirmed && !x.rejected);
+  const caught = S.transfers.filter(x => x.fromUid === me() && x.rejected);
+  const last = S.orders.find(o => o.status !== 'cancelled'), away = isAway(me()), nm = (uname(me()) || '').split(' ')[0];
+  const alerts = [
+    isAdmin() && (S.pending || []).length ? `<a href="#members" class="alert"><span class="ai">👤</span>${S.pending.length} حساب جديد مستني موافقتك<span class="ar">‹</span></a>` : '',
+    pend.length ? `<a href="#transfers" class="alert"><span class="ai">💸</span>${pend.length} تحويل محتاج تأكيدك إنه وصلك<span class="ar">‹</span></a>` : '',
+    caught.length ? `<a href="#transfers" class="alert bad"><span class="ai">🚨</span>${esc(uname(caught[0].toUid))} بيقول التحويل بتاعك (${money(caught[0].amount)}) موصلش — ${esc(thiefLine(caught[0].id))}<span class="ar">‹</span></a>` : '',
+  ].filter(Boolean).join('');
+  return `<div class="hgrid"><div class="hmain"><div class="hgreet"><div><small>${greet()}</small><b>أهلًا يا ${esc(nm)}</b></div><a class="av" href="#profile">${initial(nm)}</a></div>
+  ${heroCard()}
+  ${S.ramadan ? `<div class="rmd">رمضان كريم 🌙🏮<div style="font-size:13px;font-weight:400;opacity:.85">الطلبية على المغرب… واللي يفطر قبل الأذان يدفع للحصالة 😇</div></div>` : ''}
+  ${alerts ? `<div class="alerts">${alerts}</div>` : ''}
+  ${vGuardHome()}
+  <div class="qa">
+    <button data-act="newOrder" data-id="${todayStr()}"><i>${img3d('🍽️')}</i><span>طلبية جديدة</span></button>
+    <button data-act="newTransfer"><i>${img3d('💸')}</i><span>سجّل تحويل</span></button>
+    <button data-act="goingDown"><i>${img3d('📣')}</i><span>أنا نازل</span></button>
+    <button data-act="awayToggle" class="${away ? 'on' : ''}"><i>${img3d('🏖️')}</i><span>${away ? 'رجعت' : 'مش موجود'}</span></button>
+  </div>
+  ${S.rests.length ? `<div class="rstrip">${S.rests.slice(0, 8).map(r => `<button data-act="newOrderAt" data-id="${r.id}"><i>${restIc(r)}</i><span>${esc(r.name)}</span></button>`).join('')}<a href="#menus"><i>➕</i><span>مطعم</span></a></div>` : ''}
+  <div class="sec"><h2>🔥 مفتوحة دلوقتي</h2><div class="links">
+    <button class="btn" data-act="newOrder" data-id="${yesterdayStr()}">+ امبارح</button>
+    ${last ? `<button class="btn" data-act="cloneOrder" data-id="${last.id}">↻ كرر آخر طلبية</button>` : ''}</div></div>
+  ${open.length ? `<div class="grid">${open.map(orderCard).join('')}</div>` : '<div class="card empty">مفيش طلبية مفتوحة — اختار مطعم من فوق أو «طلبية جديدة» 👆</div>'}
+  ${today.length ? `<h2>✅ اتطلبت النهارده</h2><div class="grid">${today.map(orderCard).join('')}</div>` : ''}
+  </div><aside class="hside">
+  ${recentMoves()}
+  ${vJar()}
+  ${vBday()}
+  ${vComplaints()}</aside></div>`;
+};
+A.newOrderAt = rid => { A.newOrder(todayStr()); setTimeout(() => { const s = document.querySelector('#mf select[name="restaurantId"]'); if (s){ s.value = rid; s.dispatchEvent(new Event('change', { bubbles:true })); } }, 60); };
+// كارت الطلبية: أيقونة المطعم + شريط «كام واحد طلب»
+{ const _oc2 = orderCard; orderCard = function(o){ const c = orderCalc(o), act = Object.values(S.users).filter(u => !isAway(u.id)).length || 1, pct = Math.min(100, Math.round(c.parts.length / act * 100));
+  return _oc2(o).replace('<a class="card ord" href="#order/' + o.id + '">', `<a class="card ord" href="#order/${o.id}"><i class="oic">${restIc(S.rests.find(r => r.id === o.restaurantId))}</i>`)
+    .replace(/<\/a>\s*$/, o.status === 'open' ? `<div class="prog"><i style="width:${pct}%"></i></div><small class="progt">${c.parts.length} من ${act} طلبوا</small></a>` : '</a>'); }; }
+// 🖼️ صور أكل 3D (Microsoft Fluent Emoji) — ولو ماتحمّلتش يرجع الإيموجي
+const FL = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/';
+const FL_MAP = { '🫘':'Beans/3D/beans_3d.png', '🧆':'Falafel/3D/falafel_3d.png', '🍟':'French%20fries/3D/french_fries_3d.png', '🍳':'Cooking/3D/cooking_3d.png', '🍞':'Bread/3D/bread_3d.png', '🧀':'Cheese%20wedge/3D/cheese_wedge_3d.png', '🥗':'Green%20salad/3D/green_salad_3d.png', '🌭':'Hot%20dog/3D/hot_dog_3d.png', '☕':'Hot%20beverage/3D/hot_beverage_3d.png', '🥤':'Cup%20with%20straw/3D/cup_with_straw_3d.png', '🍝':'Spaghetti/3D/spaghetti_3d.png', '🍗':'Poultry%20leg/3D/poultry_leg_3d.png', '🦐':'Shrimp/3D/shrimp_3d.png', '🍰':'Shortcake/3D/shortcake_3d.png', '🍽️':'Fork%20and%20knife%20with%20plate/3D/fork_and_knife_with_plate_3d.png', '🥙':'Stuffed%20flatbread/3D/stuffed_flatbread_3d.png', '🥚':'Egg/3D/egg_3d.png', '🥪':'Sandwich/3D/sandwich_3d.png', '💸':'Money%20with%20wings/3D/money_with_wings_3d.png', '📣':'Megaphone/3D/megaphone_3d.png', '🏖️':'Beach%20with%20umbrella/3D/beach_with_umbrella_3d.png', '🐷':'Pig%20face/3D/pig_face_3d.png', '💳':'Credit%20card/3D/credit_card_3d.png', '🔥':'Fire/3D/fire_3d.png', '🎉':'Party%20popper/3D/party_popper_3d.png', '🥜':'Peanuts/3D/peanuts_3d.png', '📊':'Bar%20chart/3D/bar_chart_3d.png', '➕':'Plus/3D/plus_3d.png' };
+const img3d = (e, cls = '') => FL_MAP[e] ? `<img class="i3 ${cls}" src="${FL + FL_MAP[e]}" alt="${e}" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode(this.alt))">` : e;
+{ const _fi = foodIc; foodIc = n => img3d(_fi(n)); }
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
