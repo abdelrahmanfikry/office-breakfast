@@ -24,6 +24,28 @@ service cloud.firestore {
     function validItem(d) { return d.name is string && d.name.size() > 0 && d.qty is number && d.qty > 0 && d.price is number && d.price >= 0
       && (!('share' in d) || (d.share is list && d.share.size() <= 10)); }
 
+    // 🔒 قفل المنيو: الصنف لازم يكون في منيو الطلبية وبسعره — بالماوس أو بالـAPI
+    // (الأدمن، أو «الكتابة بإيد مفتوحة»، أو مصروف متقسّم بيعمله الدافع نفسه = مسموح · منيو لسه ماتحدّثتش = مسموح لحد ما الأدمن يفتح الموقع)
+    function menuOk(orderId, d) {
+      let o = get(/databases/$(database)/documents/orders/$(orderId)).data;
+      let rid = o.get('restaurantId', '');
+      let rp = /databases/$(database)/documents/restaurants/$(rid == '' ? '_none_' : rid);
+      let r = exists(rp) ? get(rp).data : {};
+      let ri = r.get('items', []);
+      let rm = r.get('menu', {});
+      let cp = /databases/$(database)/documents/config/catalog;
+      let c = exists(cp) ? get(cp).data : {};
+      let cm = c.get('menu', {});
+      let ci = c.get('items', []);
+      let catOk = !(d.name in cm) || cm[d.name] == 0 || cm[d.name] == d.price;
+      return isAdmin()
+        || (exists(cfg()) && get(cfg()).data.get('freeItems', false) == true)
+        || (o.get('splitExp', false) == true && o.get('payerUid', '') == request.auth.uid)
+        || (ri.size() > 0 ? (!('menu' in r) || (d.name in rm && (rm[d.name] == d.price || (rm[d.name] == 0 && catOk))))
+                          : (ci.size() == 0 || !('menu' in c) || (d.name in cm && (cm[d.name] == 0 || cm[d.name] == d.price))));
+    }
+    function samePick(o, n) { return n.name == o.name && n.price == o.price; }
+
     match /rl/{uid} {
       allow read: if isMe(uid);
       allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['i','t','c','n','o'])
@@ -81,9 +103,11 @@ service cloud.firestore {
 
       // الأصناف: كل واحد طلبه بس، وطول ما الطلبية مفتوحة
       match /items/{itemId} {
-        allow create: if isMe(request.resource.data.uid) && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500);
+        allow create: if isMe(request.resource.data.uid) && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500)
+                        && menuOk(orderId, request.resource.data);
         allow update: if isMe(resource.data.uid) && request.resource.data.uid == resource.data.uid
-                      && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500);
+                      && validItem(request.resource.data) && orderOpen(orderId) && rlOk('i', 500)
+                        && (samePick(resource.data, request.resource.data) || menuOk(orderId, request.resource.data));
         // الأدمن يعدّل صنف أي حد (من غير ما يغيّر صاحبه)
         allow update: if isAdmin() && request.resource.data.uid == resource.data.uid && validItem(request.resource.data);
         allow delete: if (isMe(resource.data.uid) && orderOpen(orderId)) || isAdmin();
