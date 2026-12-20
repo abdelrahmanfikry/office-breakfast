@@ -470,7 +470,7 @@ function startListeners(){
   L('cash', doc(db,'carry','cash'), d => { S.cash = d.exists() ? (d.data().items || []) : []; });
   L('jar', doc(db,'carry','jar'), d => { S.jarPay = d.exists() ? (d.data().payouts || []) : []; });
   L('complaints', collection(db,'complaints'), snap => { S.complaints = snap.docs.map(d => ({ id:d.id, ...d.data() })); });
-  L('catalog', doc(db,'config','catalog'), d => { S.catalog = d.exists() ? (d.data().items || []) : DEFAULT_CATALOG.map(name => ({ name, price:0 })); });
+  L('catalog', doc(db,'config','catalog'), d => { S.catalog = d.exists() ? (d.data().items || []) : DEFAULT_CATALOG.map(name => ({ name, price:0 })); S.catalogDoc = d.exists(); S.catalogMenu = d.exists() ? d.data().menu : null; });
 }
 // موافقة الأدمن: لو شغالة، اللي لسه ماتوافقش عليه مابيظهرش في أي قايمة
 // حساب جديد اتعمل: إشعار لكل الأدمنز (حتى لو صاحبه لسه مستني موافقة ومش شايف الداتا)
@@ -1089,6 +1089,7 @@ document.addEventListener('submit', async e => {
   try{
     const name = f.get('name').trim();
     const bd = (f.get('bday') || '').slice(5);
+    if (Object.values(S.users).some(x => x.id !== me() && normName(x.name) === normName(name))) throw new Error('الاسم ده مستخدم قبل كده — اكتب اسم مختلف علشان الناس ماتحوّلش لحد غلط');
     await setDoc(doc(db,'users',me()), { name, email:S.me.email, payInfo:f.get('payInfo').trim(), bday: /^\d\d-\d\d$/.test(bd) ? bd : deleteField() }, { merge:true });
     await updateProfile(S.me, { displayName:name }); toast('اتحفظ');
   }catch(err){ toast(errMsg(err)); }
@@ -1262,7 +1263,7 @@ ${pay ? `<div class="box"><b>التحويل لـ${esc(uname(o.payerUid))}:</b> $
 }
 function closeModal(){ const m=$('#modal'); m.classList.add('hidden'); m.innerHTML=''; }
 const userOptions = (sel, skip) => Object.values(S.users).filter(u=>u.id!==skip).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'))
-  .map(u => `<option value="${u.id}" ${u.id===sel?'selected':''}>${esc(u.name)}${u.id===me()?' (انت)':''}</option>`).join('');
+  .map(u => `<option value="${u.id}" ${u.id===sel?'selected':''}>${esc(u.name)}${dupTag(u)}${u.id===me()?' (انت)':''}</option>`).join('');
 
 function orderForm(o = {}){
   return `<div class="row2"><label>العنوان<input name="title" required value="${esc(o.title || (S.ramadan ? 'فطار رمضان 🌙' : 'فطار'))}"></label>
@@ -1809,7 +1810,7 @@ const A = {
   editCatalog: () => !isAdmin() ? toast('🔒 الأدمن بس') : modal('الأصناف والأسعار', `
     <p class="mut" style="margin-top:0;font-size:13px">اكتب سعر كل صنف مرة واحدة. لو مطعم معيّن سعره مختلف، عدّله من منيو المطعم. سيب الاسم فاضي علشان تمسح الصنف.</p>
     ${priceRows(S.catalog)}`,
-    f => setDoc(doc(db,'config','catalog'), { items: readPriceRows(f), updatedBy:me(), updatedAt:serverTimestamp() })),
+    f => setDoc(doc(db,'config','catalog'), { items: readPriceRows(f), menu: menuMap(readPriceRows(f)), updatedBy:me(), updatedAt:serverTimestamp() })),
   repeatLast: async id => {
     const o = S.orders.find(x=>x.id===id), its = lastMyItems(o); if (!its.length) return;
     try { await wr('i', b => its.forEach(it => b.set(doc(collection(db,'orders',id,'items')), { uid:me(), orderId:id, name:it.name, qty:+it.qty, price:+it.price, note:it.note||'', createdAt:serverTimestamp() }))); } catch { return; }
@@ -1897,12 +1898,12 @@ async function savePrice(o, name, price){
   if (r){ // سعر خاص بالمطعم
     const items = (r.items||[]).map(m => ({...m})), m = items.find(x => x.name === name);
     if (m){ if (+m.price && +m.price !== price){ m.prev = +m.price; m.chAt = Date.now(); } m.price = price; } else items.push({ name, price });
-    await updateDoc(doc(db,'restaurants',r.id), { items });
+    await updateDoc(doc(db,'restaurants',r.id), { items, menu: menuMap(items) });
   }
   const cat = S.catalog.map(m => ({...m})), c = cat.find(m => m.name === name);
   if (!isAdmin()) return;
-  if (c && !+c.price){ c.price = price; await setDoc(doc(db,'config','catalog'), { items:cat, updatedBy:me(), updatedAt:serverTimestamp() }); }
-  else if (!c && !r){ cat.push({ name, price }); await setDoc(doc(db,'config','catalog'), { items:cat, updatedBy:me(), updatedAt:serverTimestamp() }); }
+  if (c && !+c.price){ c.price = price; await setDoc(doc(db,'config','catalog'), { items:cat, menu: menuMap(cat), updatedBy:me(), updatedAt:serverTimestamp() }); }
+  else if (!c && !r){ cat.push({ name, price }); await setDoc(doc(db,'config','catalog'), { items:cat, menu: menuMap(cat), updatedBy:me(), updatedAt:serverTimestamp() }); }
 }
 // سعر الصنف: سعر المطعم لو موجود، وإلا السعر الافتراضي
 function priceFor(o, name){
@@ -1937,7 +1938,7 @@ function restModal(r = {}){
     ${priceRows(base)}`,
     async f => {
       const items = r.id ? withHist(r.items, readPriceRows(f)) : readPriceRows(f);
-      const data = { name:f.get('name').trim(), phone:f.get('phone').trim(), items };
+      const data = { name:f.get('name').trim(), phone:f.get('phone').trim(), items, menu: menuMap(items) };
       if (r.id) await updateDoc(doc(db,'restaurants',r.id), data);
       else await addDoc(collection(db,'restaurants'), { ...data, createdBy:me(), createdAt:serverTimestamp() });
     });
@@ -2549,6 +2550,20 @@ document.addEventListener('pointerdown', () => { if (guardCfg().sound){ try { gd
 // كل طرق إضافة طلب بتعدّي على الكلب
 for (const k of ['addItem', 'quick', 'repeatLast']){ const f = A[k]; if (f) A[k] = (id, ...r) => guardGate(id, () => f(id, ...r)); }
 { const f = A.qty; if (f) A.qty = (oid, x, ...r) => +(String(x || '').split('|')[1]) > 0 ? guardGate(oid, () => f(oid, x, ...r)) : f(oid, x, ...r); }
+
+/* ---------- 🔒 قفل المنيو في القواعد: كل منيو ليه نسخة «menu» {اسم: سعر} علشان Firebase يتأكد من الصنف والسعر ---------- */
+const menuMap = items => Object.fromEntries((items || []).filter(m => m && m.name).map(m => [String(m.name), +m.price || 0]));
+const sameMenu = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
+// الأدمن: أول ما يفتح الموقع، أي منيو ناقصها النسخة دي بتتكمّل
+function menuBackfill(){
+  if (S._menuFixed || !isAdmin() || !S.loaded?.rests || !S.loaded?.catalog) return; S._menuFixed = true;
+  for (const r of S.rests) if ((r.items || []).length && !sameMenu(menuMap(r.items), r.menu)) updateDoc(doc(db, 'restaurants', r.id), { menu: menuMap(r.items) }).catch(e => console.warn('menu', r.id, e));
+  if (S.catalogDoc && (S.catalog || []).length && !sameMenu(menuMap(S.catalog), S.catalogMenu)) setDoc(doc(db, 'config', 'catalog'), { menu: menuMap(S.catalog) }, { merge:true }).catch(e => console.warn('menu catalog', e));
+}
+{ const _dr2 = doRender; doRender = function(){ _dr2(); try { menuBackfill(); } catch (e) { console.warn(e); } }; }
+// اسمين زي بعض: نميّزهم في القوايم بأول الإيميل علشان محدش يحوّل لحد غلط
+const normName = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const dupTag = u => { const n = normName(u.name); return n && Object.values(S.users).some(x => x.id !== u.id && normName(x.name) === n) ? ` — ${esc(String(u.email || u.id).split('@')[0])}` : ''; };
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
