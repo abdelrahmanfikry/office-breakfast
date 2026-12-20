@@ -1089,7 +1089,6 @@ document.addEventListener('submit', async e => {
   try{
     const name = f.get('name').trim();
     const bd = (f.get('bday') || '').slice(5);
-    if (Object.values(S.users).some(x => x.id !== me() && normName(x.name) === normName(name))) throw new Error('الاسم ده مستخدم قبل كده — اكتب اسم مختلف علشان الناس ماتحوّلش لحد غلط');
     await setDoc(doc(db,'users',me()), { name, email:S.me.email, payInfo:f.get('payInfo').trim(), bday: /^\d\d-\d\d$/.test(bd) ? bd : deleteField() }, { merge:true });
     await updateProfile(S.me, { displayName:name }); toast('اتحفظ');
   }catch(err){ toast(errMsg(err)); }
