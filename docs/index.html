@@ -314,6 +314,17 @@ html,body{transition:background-color .3s,color .3s}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) .hero .hbtn{background:#f3ece6;color:#1d1410}}
 html[data-theme=dark] .hero .hbtn{background:#f3ece6;color:#1d1410}
 html[data-theme=light] .hsub>*{background:#fff4ec}
+/* 🏷️ شريط الترحيب قابل للتخصيص */
+.hgreet{background:var(--band,linear-gradient(160deg,#ff8f3d,#ff6a3d))}
+.hero{box-shadow:0 14px 30px var(--bandsh,rgba(255,106,61,.2))}
+html.noband .hgreet{background:none;color:var(--ink);padding:6px 4px 8px;margin:0}html.noband .hgreet small{color:var(--mut)}html.noband .hgreet .av{background:var(--pri2);color:var(--pri)}
+html.noband .hgreet+.hero{margin:0}
+@media (min-width:900px){html.noband .hgreet{padding:6px 4px 8px;margin:0}html.noband .hgreet+.hero{margin:0}}
+.bandcard{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.bprev{border-radius:16px;padding:12px 16px;color:#fff}.bprev small{display:block;opacity:.85;font-size:12px}.bprev span{font-weight:800;font-size:17px}
+.brow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.brow>span{font-size:13px;color:var(--mut);min-width:96px}
+.bsw{display:flex;gap:6px;flex-wrap:wrap}.bsw button{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.bsw button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card) inset}
 </style>
 </head>
 <body>
@@ -2685,7 +2696,7 @@ function restIc(r){ if (!r) return foodIc('');
   const cnt = {}; (r.items || []).forEach(it => { const e = (FOOD_IC.find(([re]) => re.test(it.name || '')) || [])[1]; if (e) cnt[e] = (cnt[e] || 0) + 1; });
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (top) return pick(top[0]);
   return pick(REST_POOL[[...(r.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % REST_POOL.length]); }
-const greet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الفول ☀️' : h < 17 ? 'نهارك سعيد 🌤️' : 'مساء الخير 🌙'; };
+let greet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الفول ☀️' : h < 17 ? 'نهارك سعيد 🌤️' : 'مساء الخير 🌙'; };
 function recentMoves(){
   const log = []; ledger(log); const mine = log.filter(e => (e.cr === me() || e.dr === me()) && e.lb?.at).sort((a, b) => b.lb.at - a.lb.at).slice(0, 5);
   if (!mine.length) return '';
@@ -2756,6 +2767,22 @@ A.themeSet = t => { const go = () => { applyTheme(t); render(); }; document.star
 A.themeCycle = () => A.themeSet(THEMES[(THEMES.indexOf(curTheme()) + 1) % 3]);
 { const _vp = vProfile; vProfile = function(...a){ const cur = curTheme();
   return `<div class="card thcard"><b>🎨 المظهر</b><div class="thseg">${THEMES.map(t => `<button class="${cur === t ? 'on' : ''}" data-act="themeSet" data-id="${t}">${THEME_IC[t]} ${{ auto:'تلقائي', light:'فاتح', dark:'غامق' }[t]}</button>`).join('')}</div></div>` + _vp(...a); }; }
+// 🎨 شريط الترحيب (اللي فيه اسمك): لونه · يظهر ولا لأ · جملة الترحيب
+const BAND_COLORS = [['', 'برتقالي', '#ff8f3d,#ff6a3d'], ['teal', 'زيتي', '#14b8a6,#0f766e'], ['blue', 'أزرق', '#60a5fa,#2563eb'], ['purple', 'بنفسجي', '#a78bfa,#7c3aed'], ['pink', 'وردي', '#f472b6,#db2777'], ['red', 'أحمر', '#fb7185,#e11d48'], ['green', 'أخضر', '#4ade80,#16a34a'], ['dark', 'غامق', '#3f3f46,#18181b']];
+const bandGet = () => { try { return { color:'', show:true, text:'', ...JSON.parse(LS.get('ob_band') || '{}') }; } catch { return { color:'', show:true, text:'' }; } };
+function bandApply(b = bandGet()){ const h = document.documentElement, c = BAND_COLORS.find(x => x[0] === b.color) || BAND_COLORS[0];
+  h.style.setProperty('--band', `linear-gradient(160deg,${c[2]})`); h.style.setProperty('--bandsh', c[2].split(',')[1] + '33'); h.classList.toggle('noband', !b.show); }
+bandApply();
+A.bandSet = (k, v) => { const b = bandGet(); b[k] = k === 'show' ? v === '1' : v; LS.set('ob_band', JSON.stringify(b)); bandApply(b); render(); };
+A.bandText = () => { const t = prompt('جملة الترحيب اللي فوق اسمك (سيبها فاضية ترجع تلقائي حسب الوقت):', bandGet().text || ''); if (t !== null) A.bandSet('text', t.trim().slice(0, 40)); };
+{ const _g = greet; greet = () => esc(bandGet().text) || _g(); }
+{ const _vp2 = vProfile; vProfile = function(...a){ const b = bandGet(), h = _vp2(...a);
+  const box = `<div class="card bandcard"><b>🏷️ شريط الترحيب</b>
+    <div class="bprev" style="background:var(--band)"><small>${greet()}</small><span>أهلًا يا ${esc((uname(me()) || '').split(' ')[0])}</span></div>
+    <div class="brow"><span>اللون</span><div class="bsw">${BAND_COLORS.map(([k, n, g]) => `<button title="${n}" class="${b.color === k ? 'on' : ''}" style="background:linear-gradient(160deg,${g})" data-act="bandSet" data-id="color" data-x="${k}"></button>`).join('')}</div></div>
+    <div class="brow"><span>جملة الترحيب</span><button class="btn sm" data-act="bandText">${b.text ? '✍️ ' + esc(b.text) : '⏰ تلقائي حسب الوقت'}</button>${b.text ? `<button class="btn sm" data-act="bandSet" data-id="text" data-x="">رجّع تلقائي</button>` : ''}</div>
+    <div class="brow"><span>يظهر في الرئيسية</span><div class="thseg"><button class="${b.show ? 'on' : ''}" data-act="bandSet" data-id="show" data-x="1">أيوه</button><button class="${!b.show ? 'on' : ''}" data-act="bandSet" data-id="show" data-x="0">لأ</button></div></div></div>`;
+  const i = h.indexOf('</div></div>', h.indexOf('thcard')); return i > 0 ? h.slice(0, i + 12) + box + h.slice(i + 12) : box + h; }; }
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
