@@ -874,7 +874,7 @@ function vOrder(id){
   </div>
   <div class="between" style="margin:14px 0 8px;flex-wrap:wrap">
     <div class="seg"><button class="${S.otab==='people'?'on':''}" data-act="otab" data-id="people">بالأشخاص</button><button class="${S.otab==='sum'?'on':''}" data-act="otab" data-id="sum">التجميع</button><button class="${S.otab==='notes'?'on':''}" data-act="otab" data-id="notes">ملاحظات${(S.notes[o.id]||[]).length?` (${S.notes[o.id].length})`:''}</button></div>
-    ${open ? `<div class="row">${lastMyItems(o).length && !(S.items[o.id]||[]).some(i=>i.uid===me()) ? `<button class="btn" data-act="repeatLast" data-id="${o.id}" title="${esc(lastMyItems(o).map(i => i.name + (i.qty>1 ? ' ×' + r2(i.qty) : '')).join('، '))}">🔁 طلبي المعتاد <small class="mut">(${esc((t => t.length > 22 ? t.slice(0, 21) + '…' : t)(lastMyItems(o).map(i => i.name).join('، ')))})</small></button>`:''}<button class="btn pri" data-act="addItem" data-id="${o.id}">+ أضف طلبك</button></div>` : ''}
+    ${open ? `<div class="row">${usualItems(o).length && !(S.items[o.id]||[]).some(i=>i.uid===me()) ? `<button class="btn" data-act="repeatLast" data-id="${o.id}" title="${esc(usualItems(o).map(i => i.name + (i.qty>1 ? ' ×' + r2(i.qty) : '')).join('، '))}">🔁 طلبي المعتاد <small class="mut">(${esc((t => t.length > 22 ? t.slice(0, 21) + '…' : t)(usualItems(o).map(i => i.name).join('، ')))})</small></button>`:''}<button class="btn pri" data-act="addItem" data-id="${o.id}">+ أضف طلبك</button></div>` : ''}
   </div>
   ${open ? `<div class="card"><div class="mut" style="font-size:13px;margin-bottom:6px">اختار بضغطة (كل ضغطة = واحد زيادة)${isAdmin() ? ' · <a href="#" data-act="editCatalog" style="color:var(--pri);font-weight:600">الأسعار</a>' : ''}</div>${quickList(o).length > 12 ? `<input id="qq" placeholder="دوّر على صنف" value="${esc(S.qq||'')}" style="margin:0 0 8px">` : ''}<div class="chips" style="margin:0;max-height:260px;overflow:auto">${quickList(o).filter(m => !S.qq || m.name.includes(S.qq.trim())).map(m => { const q = (S.items[o.id]||[]).filter(i=>i.uid===me() && i.name===m.name && !i.note).reduce((a,i)=>a+(+i.qty||0),0); return `<button class="chip ${q?'on':''}" data-act="quick" data-id="${o.id}" data-x="${esc(m.name)}">${esc(m.name)}${m.price?` <small>${money(m.price)}</small>`:''}${q?` <b>×${r2(q)}</b>`:''}</button>`; }).join('')}</div></div>` : ''}
   ${S.otab==='people' ? `<div class="card">${people}</div>` : S.otab==='notes' ? vNotes(o) : `<div class="card">
@@ -1328,7 +1328,7 @@ function checkMenuItem(o, name, price){
 function itemForm(o, it = {}){
   const list = quickList(o), lk = itemsLocked(o);
   const chips = list.length ? `<div class="mut" style="font-size:13px;margin-bottom:4px">اختار صنف:</div><div class="chips">${list.map(m=>`<button type="button" class="chip" data-act="pickItem" data-id="${esc(m.name)}" data-x="${m.price}">${esc(m.name)}${m.price?` <small>${money(m.price)}</small>`:''}${m.tag||''}</button>`).join('')}</div>` : '';
-  const hasPrev = !it.id && lastMyItems(o).length;
+  const hasPrev = !it.id && usualItems(o).length;
   return `${chips}
   ${lk ? '<div class="mut" style="font-size:12px;margin:-2px 0 6px">🔒 اختار من المنيو — كتابة الأصناف بإيد مقفولة.</div>' : ''}
   <label>الصنف<input id="f_name" name="name" required value="${esc(it.name || '')}" ${lk ? 'readonly placeholder="اختار صنف من فوق 👆" style="background:var(--bg)"' : ''}></label>
@@ -1811,7 +1811,7 @@ const A = {
     ${priceRows(S.catalog)}`,
     f => setDoc(doc(db,'config','catalog'), { items: readPriceRows(f), menu: menuMap(readPriceRows(f)), updatedBy:me(), updatedAt:serverTimestamp() })),
   repeatLast: async id => {
-    const o = S.orders.find(x=>x.id===id), its = lastMyItems(o); if (!its.length) return;
+    const o = S.orders.find(x=>x.id===id), its = usualItems(o); if (!its.length) return toast('طلبك المعتاد مش في منيو الطلبية دي — اختار من المنيو 👆');
     try { await wr('i', b => its.forEach(it => b.set(doc(collection(db,'orders',id,'items')), { uid:me(), orderId:id, name:it.name, qty:+it.qty, price:+it.price, note:it.note||'', createdAt:serverTimestamp() }))); } catch { return; }
     closeModal(); toast(`اتضاف ${its.length} صنف`);
   },
@@ -2563,6 +2563,13 @@ function menuBackfill(){
 // اسمين زي بعض: نميّزهم في القوايم بأول الإيميل علشان محدش يحوّل لحد غلط
 const normName = n => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
 const dupTag = u => { const n = normName(u.name); return n && Object.values(S.users).some(x => x.id !== u.id && normName(x.name) === n) ? ` — ${esc(String(u.email || u.id).split('@')[0])}` : ''; };
+// «طلبي المعتاد»: بياخد بس الأصناف اللي في منيو الطلبية دي وبسعرها النهارده (مش السعر القديم)
+function usualItems(o){
+  const its = lastMyItems(o), ql = quickList(o);
+  if (!ql.length) return its;
+  const out = its.map(it => { const m = ql.find(x => x.name === it.name); return m ? { ...it, price: +m.price || +it.price || 0 } : (itemsLocked(o) ? null : it); }).filter(Boolean);
+  return out;
+}
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
