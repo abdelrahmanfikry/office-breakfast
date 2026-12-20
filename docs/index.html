@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<script>try{var t=localStorage.getItem("ob_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <title>فطار المكتب</title>
@@ -296,6 +297,23 @@ pre.sum{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);b
   .hgreet{margin:4px 0 0;border-radius:26px;padding:22px 24px 80px}.hgreet+.hero{margin:-62px 16px 0}.qa{gap:12px}.qa button{padding:16px 6px;font-size:13px}.qa button i{width:52px;height:52px}.rstrip i{width:66px;height:66px}}
 @media (prefers-color-scheme:dark){html:not([data-theme=light]) .hsub>*{background:rgba(255,255,255,.07)}html:not([data-theme=light]) .qa button i,html:not([data-theme=light]) .sgrp>summary .si,html:not([data-theme=light]) .card.ord .oic{background:#3a1f14}}
 html[data-theme=dark] .hsub>*{background:rgba(255,255,255,.07)}html[data-theme=dark] .qa button i,html[data-theme=dark] .sgrp>summary .si,html[data-theme=dark] .card.ord .oic{background:#3a1f14}
+.rstrip span{max-width:84px;white-space:normal;line-height:1.3;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:900px){.rstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));overflow:visible;gap:14px 10px}.rstrip>*{min-width:0}}
+/* 🌙 المظهر */
+:root[data-theme=dark]{--bg:#111514;--card:#1a201e;--ink:#e8edeb;--mut:#93a09a;--line:#2a3330;--pri:#2dd4bf;--pri2:#123631;--ok:#4ade80;--okbg:#14301d;--bad:#f87171;--badbg:#3a1714;--warn:#fbbf24;--warnbg:#3a2a0c;--sh:none;color-scheme:dark}
+:root[data-theme=dark] .btn.pri{color:#06201d}
+:root[data-theme=light]{--bg:#f5f6f4;--card:#fff;--ink:#1c2321;--mut:#6b7671;--line:#e3e7e4;--pri:#0f766e;--pri2:#e6f4f2;--ok:#15803d;--okbg:#e8f6ec;--bad:#b42318;--badbg:#fdecea;--warn:#a15c07;--warnbg:#fff4e0;--sh:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(0,0,0,.05);color-scheme:light}
+:root[data-theme=light] .btn.pri{color:#fff}
+html,body{transition:background-color .3s,color .3s}
+.thm{border:0;background:var(--bg);color:var(--ink);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;font-size:17px;margin-inline-end:8px;transition:transform .3s}
+.thm:active{transform:rotate(30deg) scale(.9)}
+.thcard{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.thseg{display:flex;background:var(--bg);border-radius:12px;padding:3px;gap:3px}
+.thseg button{border:0;background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:10px;cursor:pointer}
+.thseg button.on{background:var(--card);color:var(--pri);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]) .hero .hbtn{background:#f3ece6;color:#1d1410}}
+html[data-theme=dark] .hero .hbtn{background:#f3ece6;color:#1d1410}
+html[data-theme=light] .hsub>*{background:#fff4ec}
 </style>
 </head>
 <body>
@@ -644,7 +662,7 @@ function vLunch(){
 function shell(route, body){
   const pend = S.trAuto ? 0 : S.transfers.filter(t => t.toUid===me() && !t.confirmed && !t.rejected).length;
   const tab = (r, label, extra='') => `<a href="#${r}" class="${route===r || (r==='home'&&route==='order')?'on':''}">${label}${extra}</a>`;
-  return `<header class="top"><div class="in"><a href="#home" class="brand"><img src="icon.png" alt="">${S.ramadan ? 'فطار المكتب 🌙' : 'فطار المكتب'}</a><span class="sp"></span><a href="#profile" class="who">${esc(uname(me()))}</a></div></header>
+  return `<header class="top"><div class="in"><a href="#home" class="brand"><img src="icon.png" alt="">${S.ramadan ? 'فطار المكتب 🌙' : 'فطار المكتب'}</a><span class="sp"></span><button class="thm" data-act="themeCycle" aria-label="المظهر" title="تلقائي / فاتح / غامق">${THEME_IC[curTheme()]}</button><a href="#profile" class="who">${esc(uname(me()))}</a></div></header>
   <main class="wrap">${vInbox()}${vAnnounce()}${vPoll()}${body}</main>
   <nav class="tabs">${tab('home','الرئيسية')}${tab('history','الطلبيات')}${tab('money','الحساب')}${tab('transfers','التحويلات', pend?` <span class="badge">${pend}</span>`:'')}${canLunch() ? tab('lunch','الغدا') : ''}${tab('menus','المنيوهات')}${tab('profile','حسابي')}</nav>`;
 }
@@ -2658,9 +2676,15 @@ Object.assign(A, {
   payTop: () => { const cr = Object.entries(mySettle()).filter(([, v]) => v < -EPS).sort((a, b) => a[1] - b[1])[0]; if (cr) A.payNow(cr[0], r2(-cr[1])); else location.hash = 'money'; },
 });
 // أيقونات الأكل
-const FOOD_IC = [[/فول/, '🫘'], [/طعمي|فلافل/, '🧆'], [/بطاطس/, '🍟'], [/بيض/, '🍳'], [/عيش|خبز/, '🍞'], [/جبن/, '🧀'], [/سلط|طحين/, '🥗'], [/سجق|سوسيس/, '🌭'], [/شاي|قهو|نسكاف/, '☕'], [/عصير|بيبسي|كوك/, '🥤'], [/كشري|مكرون/, '🍝'], [/فراخ|شاورم/, '🍗'], [/جمبري|سمك/, '🦐'], [/حلو|بسبوس|كنافة/, '🍰']];
+const FOOD_IC = [[/رز|أرز|كبسة|مندي/, '🍚'], [/بوفيه|سندو|ساندو/, '🥪'], [/كريب|بيتزا/, '🍕'], [/برجر|برغر/, '🍔'], [/فول/, '🫘'], [/طعمي|فلافل/, '🧆'], [/بطاطس/, '🍟'], [/بيض/, '🍳'], [/عيش|خبز/, '🍞'], [/جبن/, '🧀'], [/سلط|طحين/, '🥗'], [/سجق|سوسيس/, '🌭'], [/شاي|قهو|نسكاف/, '☕'], [/عصير|بيبسي|كوك/, '🥤'], [/كشري|مكرون/, '🍝'], [/فراخ|شاورم/, '🍗'], [/جمبري|سمك/, '🦐'], [/حلو|بسبوس|كنافة/, '🍰']];
 function foodIc(n){ return (FOOD_IC.find(([re]) => re.test(n || '')) || [, '🍽️'])[1]; }
-function restIc(r){ return foodIc((r?.items || [])[0]?.name || r?.name || ''); }
+const REST_POOL = ['🥙', '🍳', '🧆', '🍟', '🥪', '🫘', '🍗', '🍝'];
+function restIc(r){ if (!r) return foodIc('');
+  const pick = e => typeof foodIc === 'function' && FL_MAP[e] ? img3d(e) : e;
+  const byName = (FOOD_IC.find(([re]) => re.test(r.name || '')) || [])[1]; if (byName) return pick(byName);
+  const cnt = {}; (r.items || []).forEach(it => { const e = (FOOD_IC.find(([re]) => re.test(it.name || '')) || [])[1]; if (e) cnt[e] = (cnt[e] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]; if (top) return pick(top[0]);
+  return pick(REST_POOL[[...(r.name || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % REST_POOL.length]); }
 const greet = () => { const h = new Date().getHours(); return h < 12 ? 'صباح الفول ☀️' : h < 17 ? 'نهارك سعيد 🌤️' : 'مساء الخير 🌙'; };
 function recentMoves(){
   const log = []; ledger(log); const mine = log.filter(e => (e.cr === me() || e.dr === me()) && e.lb?.at).sort((a, b) => b.lb.at - a.lb.at).slice(0, 5);
@@ -2718,9 +2742,20 @@ A.newOrderAt = rid => { A.newOrder(todayStr()); setTimeout(() => { const s = doc
     .replace(/<\/a>\s*$/, o.status === 'open' ? `<div class="prog"><i style="width:${pct}%"></i></div><small class="progt">${c.parts.length} من ${act} طلبوا</small></a>` : '</a>'); }; }
 // 🖼️ صور أكل 3D (Microsoft Fluent Emoji) — ولو ماتحمّلتش يرجع الإيموجي
 const FL = 'https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/';
-const FL_MAP = { '🫘':'Beans/3D/beans_3d.png', '🧆':'Falafel/3D/falafel_3d.png', '🍟':'French%20fries/3D/french_fries_3d.png', '🍳':'Cooking/3D/cooking_3d.png', '🍞':'Bread/3D/bread_3d.png', '🧀':'Cheese%20wedge/3D/cheese_wedge_3d.png', '🥗':'Green%20salad/3D/green_salad_3d.png', '🌭':'Hot%20dog/3D/hot_dog_3d.png', '☕':'Hot%20beverage/3D/hot_beverage_3d.png', '🥤':'Cup%20with%20straw/3D/cup_with_straw_3d.png', '🍝':'Spaghetti/3D/spaghetti_3d.png', '🍗':'Poultry%20leg/3D/poultry_leg_3d.png', '🦐':'Shrimp/3D/shrimp_3d.png', '🍰':'Shortcake/3D/shortcake_3d.png', '🍽️':'Fork%20and%20knife%20with%20plate/3D/fork_and_knife_with_plate_3d.png', '🥙':'Stuffed%20flatbread/3D/stuffed_flatbread_3d.png', '🥚':'Egg/3D/egg_3d.png', '🥪':'Sandwich/3D/sandwich_3d.png', '💸':'Money%20with%20wings/3D/money_with_wings_3d.png', '📣':'Megaphone/3D/megaphone_3d.png', '🏖️':'Beach%20with%20umbrella/3D/beach_with_umbrella_3d.png', '🐷':'Pig%20face/3D/pig_face_3d.png', '💳':'Credit%20card/3D/credit_card_3d.png', '🔥':'Fire/3D/fire_3d.png', '🎉':'Party%20popper/3D/party_popper_3d.png', '🥜':'Peanuts/3D/peanuts_3d.png', '📊':'Bar%20chart/3D/bar_chart_3d.png', '➕':'Plus/3D/plus_3d.png' };
+const FL_MAP = { '🫘':'Beans/3D/beans_3d.png', '🧆':'Falafel/3D/falafel_3d.png', '🍟':'French%20fries/3D/french_fries_3d.png', '🍳':'Cooking/3D/cooking_3d.png', '🍞':'Bread/3D/bread_3d.png', '🧀':'Cheese%20wedge/3D/cheese_wedge_3d.png', '🥗':'Green%20salad/3D/green_salad_3d.png', '🌭':'Hot%20dog/3D/hot_dog_3d.png', '☕':'Hot%20beverage/3D/hot_beverage_3d.png', '🥤':'Cup%20with%20straw/3D/cup_with_straw_3d.png', '🍝':'Spaghetti/3D/spaghetti_3d.png', '🍗':'Poultry%20leg/3D/poultry_leg_3d.png', '🦐':'Shrimp/3D/shrimp_3d.png', '🍰':'Shortcake/3D/shortcake_3d.png', '🍽️':'Fork%20and%20knife%20with%20plate/3D/fork_and_knife_with_plate_3d.png', '🥙':'Stuffed%20flatbread/3D/stuffed_flatbread_3d.png', '🥚':'Egg/3D/egg_3d.png', '🥪':'Sandwich/3D/sandwich_3d.png', '🍚':'Cooked%20rice/3D/cooked_rice_3d.png', '🍕':'Pizza/3D/pizza_3d.png', '🍔':'Hamburger/3D/hamburger_3d.png', '💸':'Money%20with%20wings/3D/money_with_wings_3d.png', '📣':'Megaphone/3D/megaphone_3d.png', '🏖️':'Beach%20with%20umbrella/3D/beach_with_umbrella_3d.png', '🐷':'Pig%20face/3D/pig_face_3d.png', '💳':'Credit%20card/3D/credit_card_3d.png', '🔥':'Fire/3D/fire_3d.png', '🎉':'Party%20popper/3D/party_popper_3d.png', '🥜':'Peanuts/3D/peanuts_3d.png', '📊':'Bar%20chart/3D/bar_chart_3d.png', '➕':'Plus/3D/plus_3d.png' };
 const img3d = (e, cls = '') => FL_MAP[e] ? `<img class="i3 ${cls}" src="${FL + FL_MAP[e]}" alt="${e}" loading="lazy" decoding="async" onerror="this.replaceWith(document.createTextNode(this.alt))">` : e;
 { const _fi = foodIc; foodIc = n => img3d(_fi(n)); }
+// 🌙 المظهر: تلقائي (زي الموبايل) · فاتح · غامق
+const THEMES = ['auto', 'light', 'dark'], THEME_IC = { auto:'🌓', light:'☀️', dark:'🌙' }, THEME_TXT = { auto:'المظهر تلقائي زي الموبايل', light:'المظهر فاتح ☀️', dark:'المظهر غامق 🌙' };
+const curTheme = () => document.documentElement.dataset.theme || 'auto';
+function applyTheme(t){ if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; LS.set('ob_theme', t === 'auto' ? null : t);
+  const dark = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#111514' : '#0f766e'); }
+applyTheme(curTheme());
+A.themeSet = t => { const go = () => { applyTheme(t); render(); }; document.startViewTransition ? document.startViewTransition(go) : go(); toast(THEME_TXT[t]); };
+A.themeCycle = () => A.themeSet(THEMES[(THEMES.indexOf(curTheme()) + 1) % 3]);
+{ const _vp = vProfile; vProfile = function(...a){ const cur = curTheme();
+  return `<div class="card thcard"><b>🎨 المظهر</b><div class="thseg">${THEMES.map(t => `<button class="${cur === t ? 'on' : ''}" data-act="themeSet" data-id="${t}">${THEME_IC[t]} ${{ auto:'تلقائي', light:'فاتح', dark:'غامق' }[t]}</button>`).join('')}</div></div>` + _vp(...a); }; }
 
 onAuthStateChanged(auth, user => {
   stopListeners(); S.me = user; closeModal();
